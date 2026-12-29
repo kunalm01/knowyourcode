@@ -281,3 +281,10 @@ def test_brief_model_outages_are_retried(monkeypatch):
     monkeypatch.setattr(llm.httpx, "post", post)
     monkeypatch.setattr(llm.time, "sleep", lambda s: None)
     assert llm.complete_json("s", "u") == {"ok": 1} and not replies
+
+
+def test_router_prefixes_and_small_libraries():
+    files = {"r.py": "from fastapi import APIRouter\nrouter = APIRouter(prefix='/items', tags=['x'])\n\n@router.get('')\ndef all():\n    pass\n\n@router.post('/{id}')\ndef one():\n    pass\n"}
+    assert [r["path"] for r in analyse(files, check_advisories=False)["routes"]] == ["/items", "/items/{id}"]
+    small = {"lib/core.py": "def f():\n    pass\n" * 20, "bench.py": "import lib.core\n" * 30, "setup.py": "x = 1\n" * 30}
+    assert [c["paths"] for c in analyse(small, check_advisories=False)["cards"]] == [["lib/core.py"]]

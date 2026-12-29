@@ -46,7 +46,7 @@ export function CardDetail({ result, repo, id }: { result: Result; repo: RepoRef
         <>
           <h3>Suggested fix {card.improve && label}</h3>
           {card.improve && <p className="text"><Prose text={card.improve} /></p>}
-          {card.copy_prompt && <CopyButton text={card.copy_prompt} />}
+          {card.copy_prompt && findings.length === 0 && <CopyButton text={card.copy_prompt} />}
           {findings.map((f) => (
             <div key={f.id} className="finding">
               <p><span className={`tag ${f.severity}`}>{f.severity}</span> <strong>{f.title}</strong></p>

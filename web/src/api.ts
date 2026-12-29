@@ -108,7 +108,17 @@ export function watchJob(id: string, onJob: (j: Job) => void, onError: (message:
   return stop;
 }
 
-export async function loadExamples(): Promise<Example[]> {
+let listed: Promise<Example[]> | undefined;
+/** The list is a static file: fetch it once per visit. */
+export function loadExamples(): Promise<Example[]> {
+  listed ??= fetchExamples().then((list) => {
+    if (!list.length) listed = undefined; // try again next time
+    return list;
+  });
+  return listed;
+}
+
+async function fetchExamples(): Promise<Example[]> {
   try {
     const res = await fetch("./examples/index.json");
     const list = res.ok ? await res.json() : [];

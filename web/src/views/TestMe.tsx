@@ -6,6 +6,7 @@ import { flagQuestion, getHealth, getQuestions } from "../api";
 import type { Card, Question, RepoRef, Result } from "../types";
 import { CostButton, Failure, Loading } from "../ui";
 import { Citations } from "./Citations";
+import { Prose } from "./Prose";
 
 /** The side quest: nothing is generated until the user asks. */
 export function TestMe({ repo, result, card }: { repo: RepoRef; result: Result; card: Card }) {
@@ -74,7 +75,7 @@ function Item({ q, repo, own }: { q: Question; repo: RepoRef; own: boolean }) {
   const [flag, setFlag] = useState<"" | "sent" | "failed">("");
   return (
     <li>
-      <p className="text">{q.question}</p>
+      <p className="text"><Prose text={q.question} /></p>
       {!shown ? (
         <div className="row">
           <button onClick={() => setShown("asked")}>Show answer</button>
@@ -83,7 +84,7 @@ function Item({ q, repo, own }: { q: Question; repo: RepoRef; own: boolean }) {
       ) : (
         <div role="status">
           {shown === "unknown" && <p className="muted">That is what this is for. Here it is:</p>}
-          <p className="text answer">{q.answer}</p>
+          <p className="text answer"><Prose text={q.answer} /></p>
           <Citations repo={repo} citations={q.citations} />
         </div>
       )}

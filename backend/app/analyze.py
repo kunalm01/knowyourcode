@@ -9,7 +9,7 @@ from . import deps, graph, mistakes, parse
 from .secrets import find_secrets, redact_text
 
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e|spec)/|(^|/)(test_[^/]+\.py|conftest\.py|[^/]+_test\.py|[^/]+\.(test|spec)\.[tj]sx?)$")
-SIDE_PATH = re.compile(r"(^|/)(examples?|demos?|samples?|scripts|docs|benchmarks?|fixtures|tools)/|\.config\.[cm]?[tj]s$|(^|/)setup\.py$")
+SIDE_PATH = re.compile(r"(^|/)(examples?|demos?|samples?|scripts|docs|benchmarks?|fixtures|tools)/|\.config\.[cm]?[tj]s$|(^|/)(setup|noxfile|bench\w*)\.py$")
 SENSITIVE = re.compile(r"(?i)(auth|login|session|token|password|payment|billing|checkout|permission|security|crypto|webhook)")
 STACK = {
     "react": "React", "next": "Next.js", "vue": "Vue", "svelte": "Svelte", "express": "Express", "fastify": "Fastify",
@@ -201,7 +201,7 @@ def plural(n: int, one: str, many: str) -> str:
 def _cards(parsed, reverse, edges, scores, tested, route_files, model_files, routes, churn, findings) -> list[dict]:
     candidates = [p for p in parsed if scores[p] > 0 and not (p.endswith("__init__.py") and parsed[p]["lines"] < 30)]
     real = [p for p in candidates if not SIDE_PATH.search(p)]
-    candidates = real if len(real) >= 5 else candidates
+    candidates = real or candidates  # a small library has few parts; say so rather than pad with build scripts
     ranked = sorted(candidates, key=lambda p: (-scores[p], p))
     solo = set(ranked[:3])
     groups: dict[str, list[str]] = {}

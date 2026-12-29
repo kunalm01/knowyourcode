@@ -9,6 +9,7 @@ import uuid
 
 from . import PIPELINE_VERSION, config, explain, github, llm
 from .analyze import analyse
+from .parse import language_of
 
 log = logging.getLogger("knowyourcode")
 STALE = 60
@@ -99,14 +100,15 @@ class Jobs:
 
         self._step(job, "fetch", {})
         files, secret_files = github.read_archive(github.download(owner, name, sha))
-        self._step(job, "parse", {"files": len(files)})
+        code = sum(1 for path in files if language_of(path))
+        self._step(job, "parse", {"files": code})
         try:
             churn = github.churn(owner, name, sha)
         except github.RepoError:
             churn = {}
         result = analyse(files, secret_files, churn, check=check_time)
         check_time()
-        self._step(job, "rank", {"files": len(files), "cards": len(result["cards"])})
+        self._step(job, "rank", {"files": code, "cards": len(result["cards"])})
         result["repo"] = {"owner": owner, "name": name, "sha": sha, "default_branch": branch, "url": f"https://github.com/{owner}/{name}"}
         result["created_at"] = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
         result["pipeline_version"] = PIPELINE_VERSION

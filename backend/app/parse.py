@@ -76,6 +76,7 @@ def _python(path: str, root, facts: dict) -> None:
     first = root.named_children[0] if root.named_children else None
     if first is not None and first.type == "expression_statement" and first.named_children and first.named_children[0].type == "string":
         facts["doc"] = text(first.named_children[0]).strip("\"' \n")[:400]
+    prefixes = _router_prefixes(root)
     for n in walk(root):
         if n.type == "import_statement":
             for c in n.named_children:
@@ -102,12 +103,30 @@ def _python(path: str, root, facts: dict) -> None:
             }
             facts["symbols"].append(symbol)
             if outer is not n:
-                _python_route(outer, symbol, facts)
+                _python_route(outer, symbol, facts, prefixes)
             if n.type == "class_definition":
                 _python_model(n, symbol, facts)
 
 
-def _python_route(outer, symbol: dict, facts: dict) -> None:
+def _router_prefixes(root) -> dict[str, str]:
+    """{"router": "/items"} from `router = APIRouter(prefix="/items")` or a Flask Blueprint."""
+    out = {}
+    for n in walk(root):
+        if n.type != "assignment":
+            continue
+        left, right = n.child_by_field_name("left"), n.child_by_field_name("right")
+        if left is None or right is None or right.type != "call":
+            continue
+        args = right.child_by_field_name("arguments")
+        for a in args.named_children if args is not None else []:
+            if a.type == "keyword_argument" and text(a.child_by_field_name("name")) in ("prefix", "url_prefix"):
+                value = string_value(a.child_by_field_name("value"))
+                if value:
+                    out[text(left)] = value.rstrip("/")
+    return out
+
+
+def _python_route(outer, symbol: dict, facts: dict, prefixes: dict[str, str]) -> None:
     for d in outer.named_children:
         if d.type != "decorator" or not d.named_children or d.named_children[0].type != "call":
             continue
@@ -124,6 +143,7 @@ def _python_route(outer, symbol: dict, facts: dict) -> None:
         if verb == "route":
             methods = re.findall(r"methods\s*=\s*\[\s*[\"'](\w+)", text(call))
             method = methods[0].upper() if methods else "GET"
+        route = prefixes.get(text(fn.child_by_field_name("object")), "") + route or "/"
         facts["routes"].append({
             "method": method, "path": route, "line": symbol["line"], "end": symbol["end"],
             "handler": symbol["name"], "framework": "FastAPI/Flask",
