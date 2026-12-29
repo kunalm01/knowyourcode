@@ -51,7 +51,7 @@ export function Overview({ result, repo }: { result: Result; repo: RepoRef }) {
             <li key={card.id} className={done ? "got" : ""} style={{ "--i": i } as React.CSSProperties}>
               <span className="pin" aria-hidden="true"><span>{i + 1}</span></span>
               <a className="item" href={resultHref(repo, "card", card.id)}>
-                <strong>{card.title}</strong>
+                <strong style={{ viewTransitionName: `card-${card.id}` }}>{card.title}</strong>
                 <span>{card.reasons.join(" · ")}</span>
                 {done && <span className="tag ok">✓ got it</span>}
               </a>

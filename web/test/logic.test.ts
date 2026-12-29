@@ -10,6 +10,8 @@ import { press, remaining } from "../src/cooldown";
 import { isSafePath, parseRepoUrl, rawUrl } from "../src/github";
 import { chart, pack } from "../src/country";
 import { strata } from "../src/strata";
+import { tour } from "../src/tour";
+import { poster } from "../src/poster";
 import { gotIt, setGotIt } from "../src/store";
 import { affected } from "../src/impact";
 import fixture from "../src/fixtures/result.json";
@@ -224,5 +226,20 @@ describe("the code as a country and a structure", () => {
       ({ path, imports, imported_by, language: "Python", lines: 1, score: 0, is_test: false, symbols: [] });
     const rows = strata([file("app", ["mid"]), file("mid", ["base", "app"], ["app"]), file("base", [], ["mid"])]);
     expect(rows.map((r) => r.map((f) => f.path))).toEqual([["app"], ["mid"], ["base"]]);
+  });
+});
+
+describe("tour and poster", () => {
+  const data = result as unknown as Result;
+  it("visits every card once, starting at the capital's", () => {
+    const capital = chart(data).capital;
+    const stops = tour(data, capital);
+    expect(new Set(stops.map((s) => s.card.id)).size).toBe(data.cards.length);
+    if (data.cards.some((c) => c.paths.includes(capital!))) expect(stops[0].path).toBe(capital);
+  });
+  it("escapes repository text in the picture", () => {
+    const country = chart(data);
+    const svg = poster(country, new Set(), new Set(), '<script>alert("x")</script>');
+    expect(svg).not.toContain("<script>");
   });
 });

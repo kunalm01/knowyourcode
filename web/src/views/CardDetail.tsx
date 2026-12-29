@@ -30,7 +30,8 @@ export function CardDetail({ result, repo, id }: { result: Result; repo: RepoRef
     <article>
       <p><a href={resultHref(repo)}>← All cards</a></p>
       <h2>
-        <span className="rank">{String(index + 1).padStart(2, "0")}</span> {card.title}
+        <span className="rank">{String(index + 1).padStart(2, "0")}</span>{" "}
+        <span style={{ viewTransitionName: `card-${card.id}`, display: "inline-block" }}>{card.title}</span>
       </h2>
       <p>{card.paths.map((p) => <code key={p} className="chip">{p}</code>)}</p>
 

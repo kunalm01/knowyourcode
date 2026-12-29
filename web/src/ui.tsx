@@ -18,10 +18,13 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
   return { ...state, retry: () => setAttempt((a) => a + 1) };
 }
 
-export const Loading = ({ label }: { label: string }) => (
-  <p className="loading" role="status">
-    {label}
-  </p>
+export const Loading = ({ label, lines = 0 }: { label: string; lines?: number }) => (
+  <div role="status">
+    <p className="loading">{label}</p>
+    {Array.from({ length: lines }, (_, i) => (
+      <span key={i} className="bone" aria-hidden="true" style={{ width: `${92 - ((i * 29) % 45)}%` }} />
+    ))}
+  </div>
 );
 
 export const Failure = ({ message, onRetry, children }: { message: string; onRetry?: () => void; children?: ReactNode }) => (

@@ -1,0 +1,47 @@
+// A self-contained picture of the country, for sharing. No code is included, only names.
+import type { Country } from "./country";
+
+const C = { paper: "#f2eddf", sheet: "#fbf8ef", land: "#ece5d2", ink: "#14213d", muted: "#57607a", line: "#cfc5a8", accent: "#c8451f", seen: "#12705f", wash: "#d5ebe2" };
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const short = (s: string) => s.split("/").at(-1)!;
+
+export function poster(country: Country, visited: Set<string>, must: Set<string>, title: string): string {
+  const W = 1200, H = 900, top = 150, bottom = 90;
+  const scale = Math.min((W - 80) / country.width, (H - top - bottom) / country.height, 1.5);
+  const dx = (W - country.width * scale) / 2, dy = top + (H - top - bottom - country.height * scale) / 2;
+  const total = [...must].length;
+  const seen = [...must].filter((p) => visited.has(p)).length;
+  // Skip a label rather than print it over another one.
+  const taken: { x: number; y: number; w: number }[] = [];
+  const room = (x: number, y: number, text: string) => {
+    const w = text.length * 6.7;
+    if (taken.some((t) => Math.abs(t.y - y) < 13 && Math.abs(t.x - x) < (t.w + w) / 2)) return false;
+    taken.push({ x, y, w });
+    return true;
+  };
+  const land = country.territories
+    .map((t) => {
+      const need = t.towns.filter((w) => must.has(w.path));
+      const done = need.length > 0 && need.every((w) => visited.has(w.path));
+      const towns = t.towns
+        .map((w) => {
+          const fill = visited.has(w.path) ? C.seen : w.kind === "capital" ? C.accent : C.sheet;
+          const label = (w.kind === "capital" || must.has(w.path)) && room(w.x, w.y - w.r - 6, short(w.path))
+            ? `<text x="${w.x}" y="${w.y - w.r - 6}" font-size="11" font-family="monospace" text-anchor="middle" fill="${C.ink}">${esc(short(w.path))}</text>`
+            : "";
+          return `<circle cx="${w.x}" cy="${w.y}" r="${w.r}" fill="${fill}" stroke="${C.ink}" stroke-width="1.5"/>${label}`;
+        })
+        .join("");
+      return `<path d="${t.outline}" fill="${done ? C.wash : C.land}" stroke="${done ? C.seen : C.ink}" stroke-width="1.5"/>${towns}` +
+        `<text x="${t.x}" y="${t.y + t.r * 0.82}" font-size="19" font-style="italic" font-family="Georgia, serif" text-anchor="middle" fill="${C.ink}" stroke="${C.land}" stroke-width="4" paint-order="stroke">${esc(short(t.label))}</text>`;
+    })
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<rect width="${W}" height="${H}" fill="${C.paper}"/><rect x="20" y="20" width="${W - 40}" height="${H - 40}" fill="none" stroke="${C.ink}" stroke-width="2"/>
+<text x="50" y="86" font-size="44" font-family="Georgia, serif" fill="${C.ink}">The country of <tspan font-style="italic" fill="${C.accent}">${esc(title)}</tspan></text>
+<text x="50" y="122" font-size="19" font-family="Georgia, serif" fill="${C.muted}">${country.territories.length} territories · ${country.territories.reduce((n, t) => n + t.towns.length, 0)} towns · ${seen} of ${total} must-know places visited</text>
+<g transform="translate(${dx} ${dy}) scale(${scale})">${land}</g>
+<text x="50" y="${H - 48}" font-size="16" font-family="Georgia, serif" fill="${C.muted}">AI wrote it. Do you know it?</text>
+<text x="${W - 50}" y="${H - 48}" font-size="16" font-family="Georgia, serif" text-anchor="end" fill="${C.ink}">knowyourcode · unofficial</text>
+</svg>`;
+}

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { chart, type Town } from "../country";
+import { tour } from "../tour";
 import { enc, resultHref } from "../router";
-import { useGotIt } from "../store";
+import { setGotIt, useGotIt } from "../store";
 import type { RepoRef, Result } from "../types";
 import { Code } from "./Code";
 import { Impact } from "./Impact";
+import { Stamps } from "./Stamps";
 
 type Props = { result: Result; repo: RepoRef; componentId?: string; file?: string };
 
@@ -20,6 +22,10 @@ export function MapView({ result, repo, componentId, file }: Props) {
   const got = useGotIt(`${repo.owner}/${repo.repo}`);
   const country = useMemo(() => chart(result), [result]);
   const [hover, setHover] = useState<string>();
+  const [stopAt, setStopAt] = useState<number>();
+  const stops = useMemo(() => tour(result, country.capital), [result, country]);
+  const stop = stopAt === undefined ? undefined : stops[stopAt];
+  const board = useRef<HTMLDivElement>(null);
   const selected = result.map.components.find((c) => c.id === componentId);
   const scores = new Map(result.files.map((f) => [f.path, f]));
   const files = selected ? [...selected.files].sort((a, b) => (scores.get(b)?.score ?? 0) - (scores.get(a)?.score ?? 0)) : [];
@@ -35,13 +41,24 @@ export function MapView({ result, repo, componentId, file }: Props) {
     if (componentId && !file) panel.current?.scrollIntoView?.({ block: "nearest" });
   }, [componentId]);
 
+  // On tour the view flies to the stop's territory.
+  const here = stop && country.territories.find((t) => t.towns.some((w) => w.path === stop.path));
+  const whole = [0, 0, country.width, country.height];
+  const near = (t: NonNullable<typeof here>) => {
+    const w = Math.max(t.r * 3.4, 420), h = w * (country.height / country.width);
+    return [t.x - w / 2, t.y - h / 2, w, h];
+  };
+  const view = useGlide(here ? near(here) : whole);
   if (!country.territories.length) return <p>The parser found no territories to draw.</p>;
 
   const towns = new Map(country.territories.flatMap((t) => t.towns.map((w) => [w.path, w] as const)));
-  const focus = hover ?? shown;
+  const focus = hover ?? stop?.path ?? shown;
   const at = focus ? scores.get(focus) : undefined;
+  // Labels stay the same size on screen however far the view has flown in.
+  const zoom = view[2] / Math.max(country.width, 1);
   const roads = (paths: string[] = []) => paths.map((p) => towns.get(p)).filter((w): w is Town => !!w);
   const from = focus ? towns.get(focus) : undefined;
+  const neighbours = at ? at.imports.length + at.imported_by.length : 0;
   const goto = (territory: string, path?: string) =>
     (location.hash = path ? `${resultHref(repo, "map", territory)}/${enc(path)}` : resultHref(repo, "map", territory));
 
@@ -69,8 +86,18 @@ export function MapView({ result, repo, componentId, file }: Props) {
         <span className="key vault">vault: stored data</span>
         <span className="explored">{explored} of {mustKnow.length} must-know towns visited</span>
       </p>
-      <div className="country">
-        <svg viewBox={`0 0 ${country.width} ${country.height}`} style={{ minWidth: Math.min(country.width, 560) }} role="group" aria-label="Map of the code">
+      <div className="row">
+        {stop === undefined ? (
+          <button className="primary" disabled={!stops.length} onClick={() => { setStopAt(0); board.current?.scrollIntoView?.({ block: "start" }); }}>
+            ▶ Take the guided tour ({stops.length} stops)
+          </button>
+        ) : (
+          <button onClick={() => setStopAt(undefined)}>End the tour</button>
+        )}
+        <a className="button" href={resultHref(repo, "atlas")}>Share this atlas</a>
+      </div>
+      <div className="country" ref={board}>
+        <svg viewBox={view.join(" ")} data-zoom={zoom < 0.9 ? "near" : "far"} style={{ minWidth: stop ? 0 : Math.min(country.width, 560), ["--zoom" as string]: zoom }} role="group" aria-label="Map of the code">
           <defs>
             <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <line x1="0" y1="0" x2="0" y2="8" className="hatch" />
@@ -110,8 +137,9 @@ export function MapView({ result, repo, componentId, file }: Props) {
                   >
                     <circle className="hit" cx={w.x} cy={w.y} r={Math.max(14, w.r + 6)} />
                     <Mark town={w} />
-                    {(w.kind === "capital" || w.path === focus || (linked && focus)) && (
-                      <text x={w.x} y={w.y - w.r - 8}>{name(w.path)}</text>
+                    {/* naming every neighbour of a busy town is unreadable, so only a few get labels */}
+                    {(w.path === focus || (w.kind === "capital" && !focus) || (focus && linked && neighbours <= 6)) && (
+                      <text x={w.x} y={w.y - w.r - 8 * zoom}>{name(w.path)}</text>
                     )}
                   </g>
                 );
@@ -128,6 +156,29 @@ export function MapView({ result, repo, componentId, file }: Props) {
           ? `${name(focus)}: relies on ${at.imports.length} file(s), relied on by ${at.imported_by.length}.`
           : "Solid road: something relies on this town. Dashed road: this town relies on something."}
       </p>
+      {stop && (
+        <aside className="guide" aria-live="polite">
+          <p className="step">Stop {stopAt! + 1} of {stops.length}{stop.path === country.capital ? " · the capital" : ""}</p>
+          <h3>{stop.card.title}</h3>
+          <p className="text">{stop.card.what}</p>
+          <p className="text"><b>If you change it:</b> {stop.card.breaks}</p>
+          <div className="row">
+            <button disabled={stopAt === 0} onClick={() => setStopAt(stopAt! - 1)}>← Back</button>
+            <button
+              className="primary"
+              onClick={() => {
+                setGotIt(`${repo.owner}/${repo.repo}`, `${stop.card.id}:${stop.card.hash}`, true);
+                setStopAt(stopAt! + 1 < stops.length ? stopAt! + 1 : undefined);
+              }}
+            >
+              Got it, {stopAt! + 1 < stops.length ? "next stop" : "finish"} →
+            </button>
+            {stopAt! + 1 < stops.length && <button onClick={() => setStopAt(stopAt! + 1)}>Skip</button>}
+            <a className="button" href={resultHref(repo, "card", stop.card.id)}>Read the card</a>
+          </div>
+        </aside>
+      )}
+      <Stamps result={result} repo={repo} visited={new Set(gotPaths)} />
       {selected && (
         <section ref={panel}>
           <h2>{selected.label}</h2>
@@ -155,6 +206,28 @@ export function MapView({ result, repo, componentId, file }: Props) {
       )}
     </>
   );
+}
+
+/** Ease the viewBox towards a target. Jumps straight there if motion is unwanted. */
+function useGlide(target: number[]): number[] {
+  const [view, setView] = useState(target);
+  const current = useRef(target);
+  useEffect(() => {
+    const still = typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = current.current;
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = still ? 1 : Math.min(1, (now - start) / 600);
+      const e = 1 - (1 - t) ** 3;
+      current.current = from.map((v, i) => v + (target[i] - v) * e);
+      setView(current.current);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target.join()]);
+  return view;
 }
 
 function Road({ a, b, kind }: { a: Town; b: Town; kind: "uses" | "used" }) {

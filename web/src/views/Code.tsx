@@ -33,7 +33,7 @@ export function Code({ repo, path, ranges = [] }: { repo: RepoRef; path: string;
       {error ? (
         <Failure message={error} onRetry={retry} />
       ) : !data ? (
-        <Loading label="Reading from GitHub…" />
+        <div className="pad"><Loading lines={8} label="Reading from GitHub…" /></div>
       ) : !data.length ? (
         <p className="muted pad">This file is empty.</p>
       ) : (

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { transition } from "./motion";
 import type { RepoRef } from "./types";
 
 export const enc = encodeURIComponent;
@@ -21,8 +22,9 @@ export function parseHash(hash: string): string[] {
 export function useRoute(): string[] {
   const hash = useSyncExternalStore(
     (l) => {
-      addEventListener("hashchange", l);
-      return () => removeEventListener("hashchange", l);
+      const change = () => transition(l);
+      addEventListener("hashchange", change);
+      return () => removeEventListener("hashchange", change);
     },
     () => location.hash,
     () => "",
