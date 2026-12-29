@@ -102,7 +102,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
         <a className="button" href={resultHref(repo, "atlas")}>Share this atlas</a>
       </div>
       <div className={stop ? "country touring" : "country"} ref={board}>
-        <svg viewBox={view.join(" ")} data-zoom={zoom < 0.9 ? "near" : "far"} style={{ minWidth: stop ? 0 : Math.min(country.width, 560), ["--zoom" as string]: zoom }} role="group" aria-label="Map of the code">
+        <svg viewBox={view.join(" ")} data-zoom={zoom < 0.9 ? "near" : "far"} style={{ ["--zoom" as string]: zoom }} role="group" aria-label="Map of the code">
           <defs>
             <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <line x1="0" y1="0" x2="0" y2="8" className="hatch" />

@@ -404,7 +404,7 @@ dialog .row button { min-width: 6.5rem; }
 /* rows of actions: same baseline, and full width on small screens */
 .fix .row, .quest .row, .guide .row { align-items: stretch; }
 @media (max-width: 480px) {
-  dialog .row button, .guide .row > *, .fix .row > * { flex: 1 1 100%; }
+  dialog .row button, .fix .row > * { flex: 1 1 100%; }
   dialog .row button.danger { margin-left: 0; }
 }
 p code, li code { background: var(--sheet-2); border-radius: 5px; padding: 0 .25rem; }
@@ -461,3 +461,13 @@ p code, li code { background: var(--sheet-2); border-radius: 5px; padding: 0 .25
 /* nothing else may add its own delay on top, or parts would lag behind */
 .theming *, .theming *::before, .theming *::after { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root.theming { transition: none; } }
+
+/* phone tour: the main button first and the others side by side, so all of it stays on screen */
+@media (max-width: 480px) {
+  .guide { padding: .2rem 1rem 1rem; }
+  .guide h3 { font-size: 1.15rem; }
+  .guide .text { font-size: .92rem; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .guide .row > * { flex: 1 1 26%; padding-inline: .4rem; }
+  .guide .row > .primary { order: -1; flex-basis: 100%; }
+  .country.touring svg { max-height: max(200px, calc(100dvh - 31rem)); }
+}
