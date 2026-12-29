@@ -18,6 +18,8 @@ Optional settings for the server, as environment variables: `GEMINI_API_KEY` (fr
 
 You can also add your own Gemini, Anthropic or OpenAI key in the app. It goes from your browser straight to the provider and never to this server.
 
+A coding agent can use the results too: see [mcp/README.md](mcp/README.md).
+
 ## Deploy for free
 
 1. **Database:** create a Neon project and copy its connection string.
