@@ -5,6 +5,7 @@ import { parseRepoUrl } from "../github";
 import { resultHref } from "../router";
 import { CostButton, Failure, Loading, useAsync } from "../ui";
 import { Terrain } from "./Terrain";
+import { Chart } from "./Chart";
 
 export function Start() {
   const [url, setUrl] = useState("");
@@ -38,6 +39,7 @@ export function Start() {
       <section className="hero">
         <Terrain />
         <div className="hero-inner">
+          <Chart />
           <h1>
             AI wrote it. <em>Do you know it?</em>
           </h1>

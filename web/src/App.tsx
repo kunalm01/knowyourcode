@@ -30,6 +30,12 @@ export function App() {
   const key = useKey();
   const online = useOnline();
   const [theme, setTheme] = useState(currentTheme);
+  useEffect(() => {
+    const system = typeof matchMedia !== "undefined" ? matchMedia("(prefers-color-scheme: dark)") : null;
+    const follow = () => setTheme(currentTheme());
+    system?.addEventListener("change", follow);
+    return () => system?.removeEventListener("change", follow);
+  }, []);
   const [page, a, b, c, ...rest] = route;
 
   useEffect(() => {

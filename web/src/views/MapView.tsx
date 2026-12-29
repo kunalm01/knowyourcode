@@ -6,6 +6,9 @@ import { useGotIt } from "../store";
 import type { RepoRef, Result } from "../types";
 import { Code } from "./Code";
 import { Impact } from "./Impact";
+import { RouteEdge } from "./RouteEdge";
+
+const EDGES = { route: RouteEdge };
 
 type Props = { result: Result; repo: RepoRef; componentId?: string; file?: string };
 
@@ -32,8 +35,8 @@ export function MapView({ result, repo, componentId, file }: Props) {
       data: {
         label: (
           <button className={`node ${done === 0 ? "fog" : done === c.files.length ? "done" : ""}`} aria-pressed={c.id === componentId} title={c.label}>
-            <strong>{c.label}</strong>
-            <span>{c.files.length} {c.files.length === 1 ? "file" : "files"}{done ? ` · ✓ ${done}` : ""}</span>
+            <strong>{c.label.split("/").at(-1)}</strong>
+            <span>{c.label.includes("/") ? `${c.label.slice(0, c.label.lastIndexOf("/"))} · ` : ""}{c.files.length} {c.files.length === 1 ? "file" : "files"}{done ? ` · ✓ ${done}` : ""}</span>
           </button>
         ),
       },
@@ -43,6 +46,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
     .filter((e) => e.from !== e.to && positions.has(e.from) && positions.has(e.to))
     .map((e) => ({
       id: `${e.from}>${e.to}`,
+      type: "route",
       source: e.from,
       target: e.to,
       label: e.count > 1 ? String(e.count) : undefined,
@@ -65,6 +69,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
           key={narrow ? "n" : "w"}
           nodes={nodes}
           edges={edges}
+          edgeTypes={EDGES}
           onNodeClick={(_, n) => open(n.id)}
           nodesDraggable={false}
           nodesConnectable={false}
