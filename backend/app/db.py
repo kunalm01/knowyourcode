@@ -29,7 +29,8 @@ class DB:
     def _connect(self):
         if self.pg:
             import psycopg
-            return psycopg.connect(self.url, autocommit=True)
+            # No prepared statements: hosted Postgres usually sits behind a connection pooler.
+            return psycopg.connect(self.url, autocommit=True, prepare_threshold=None)
         conn = sqlite3.connect(self.url.removeprefix("sqlite:///") or ":memory:", check_same_thread=False, isolation_level=None)
         conn.execute("PRAGMA journal_mode=WAL")
         return conn
