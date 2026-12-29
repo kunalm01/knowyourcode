@@ -98,6 +98,8 @@ def explain(result: dict, files: dict[str, str], budget: Budget, progress=lambda
             progress(done)
     except llm.ModelError as error:
         result["ai"]["notice"] = str(error)
+    if not result["ai"]["notice"] and done < len(cards):
+        result["ai"]["notice"] = f"The AI explained {done} of {len(cards)} cards. The rest come from the parser."
     result["ai"].update(used=any(c["source"] == "ai" for c in cards), model=llm.config.GEMINI_MODEL)
 
 

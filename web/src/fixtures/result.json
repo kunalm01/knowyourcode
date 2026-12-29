@@ -1,0 +1,24 @@
+{
+  "repo": {"owner": "acme", "name": "todo-api", "sha": "0123456789abcdef0123456789abcdef01234567", "default_branch": "main", "url": "https://github.com/acme/todo-api"},
+  "created_at": "2026-12-29T00:00:00Z",
+  "pipeline_version": 1,
+  "summary": {"text": "A small to-do API with token login.", "source": "ai", "languages": {"Python": 3}, "stack": ["FastAPI", "SQLAlchemy"], "entry_points": ["app/main.py"], "files": 3, "lines": 90},
+  "cards": [
+    {"id": "auth", "title": "Login and tokens", "paths": ["app/auth.py"], "score": 0.9, "reasons": ["Holds auth code", "No test imports it"], "what": "Checks the token on each request.", "breaks": "Every protected route stops working.", "improve": "Add tests for expired tokens.", "source": "ai", "citations": [{"path": "app/auth.py", "start": 1, "end": 5, "note": "token check", "verified": true}], "used_by": ["app/main.py"], "finding_ids": ["f1"], "copy_prompt": "Add tests for app/auth.py."},
+    {"id": "db", "title": "Database models", "paths": ["app/db.py"], "score": 0.5, "reasons": ["Holds a data model"], "what": "Defines the Todo table.", "breaks": "Stored data no longer matches.", "improve": null, "source": "parser", "citations": [], "used_by": [], "finding_ids": [], "copy_prompt": null}
+  ],
+  "map": {"components": [{"id": "app", "label": "app", "files": ["app/main.py", "app/auth.py"]}, {"id": "data", "label": "data", "files": ["app/db.py"]}], "edges": [{"from": "app", "to": "data", "count": 2}]},
+  "files": [
+    {"path": "app/main.py", "language": "python", "lines": 40, "score": 0.6, "is_test": false, "imports": ["app/auth.py", "app/db.py"], "imported_by": [], "symbols": [{"name": "list_todos", "kind": "function", "line": 8, "end": 12}]},
+    {"path": "app/auth.py", "language": "python", "lines": 30, "score": 0.9, "is_test": false, "imports": [], "imported_by": ["app/main.py"], "symbols": []},
+    {"path": "app/db.py", "language": "python", "lines": 20, "score": 0.5, "is_test": false, "imports": [], "imported_by": ["app/main.py"], "symbols": []}
+  ],
+  "routes": [{"method": "GET", "path": "/todos", "file": "app/main.py", "line": 8, "end": 12, "handler": "list_todos", "framework": "fastapi"}],
+  "models": [{"name": "Todo", "file": "app/db.py", "line": 3, "end": 8, "orm": "sqlalchemy"}],
+  "walkthroughs": [{"title": "GET /todos", "steps": [{"label": "Route handler", "path": "app/main.py", "start": 8, "end": 12, "inferred": false}, {"label": "Todo model", "path": "app/db.py", "start": 3, "end": 8, "inferred": true}]}],
+  "findings": [
+    {"id": "f1", "type": "untested", "severity": "medium", "title": "auth has no test", "detail": "No test file imports it.", "fix": "Add a test.", "paths": ["app/auth.py"], "line": 1, "count": 1, "copy_prompt": "Write tests for app/auth.py."},
+    {"id": "f2", "type": "secret", "severity": "high", "title": "Possible API key", "detail": "A string looks like a key.", "fix": "Rotate it and move it to an environment variable.", "paths": [], "line": null, "count": 1, "copy_prompt": "Search this repo for hard-coded keys."}
+  ],
+  "ai": {"used": true, "model": "gemini-3.5-flash-lite", "notice": null}
+}

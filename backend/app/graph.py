@@ -7,6 +7,8 @@ _JS_EXT = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 
 
 def _jsonc(text: str) -> dict:
+    if len(text) > 50_000:  # the comment stripper is slow on huge hostile files
+        return {}
     out = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or "", text, flags=re.S)
     try:
         value = json.loads(re.sub(r",(\s*[}\]])", r"\1", out))
@@ -18,9 +20,13 @@ def _jsonc(text: str) -> dict:
 def ts_aliases(files: dict[str, str]) -> list[tuple[str, str, list[str]]]:
     """(config folder, pattern, targets) from tsconfig/jsconfig, read as data."""
     out = []
+    configs = 0
     for path, source in files.items():
         if not re.search(r"(^|/)(tsconfig[\w.-]*|jsconfig)\.json$", path):
             continue
+        configs += 1
+        if configs > 30:
+            break
         options = _jsonc(source).get("compilerOptions")
         if not isinstance(options, dict):
             continue

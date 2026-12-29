@@ -5,6 +5,7 @@ import json
 import math
 import time
 import uuid
+from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +17,48 @@ from .db import open_db
 from .jobs import Busy, Jobs, today
 
 PUBLIC_CHECK_SECONDS = 600
+MAX_BODY = 4096
+MAX_STREAMS = 20
+SEED = Path(__file__).resolve().parents[1] / "seed"
+
+
+def load_examples(db):
+    for path in sorted(SEED.glob("*.json")):
+        data = json.loads(path.read_text())
+        repo = data["repo"]
+        db.run("INSERT INTO results VALUES(?,?,?,?,?,?) ON CONFLICT(owner,name,sha,version) DO NOTHING",
+               repo["owner"], repo["name"], repo["sha"], data["pipeline_version"], json.dumps(data), time.time())
+
+
+class SmallBodies:
+    """Every request here is tiny; refuse anything else before it is read into memory."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        body, more = b"", True
+        while more:
+            message = await receive()
+            if message["type"] != "http.request":
+                return
+            body += message.get("body", b"")
+            more = message.get("more_body", False)
+            if len(body) > MAX_BODY:
+                await send({"type": "http.response.start", "status": 413, "headers": [(b"content-type", b"application/json")]})
+                return await send({"type": "http.response.body", "body": b'{"detail":"Request too large."}'})
+        sent = False
+
+        async def replay():
+            nonlocal sent
+            if sent:
+                return await receive()
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        await self.app(scope, replay, send)
 
 
 class AnalyseRequest(BaseModel):
@@ -24,10 +67,13 @@ class AnalyseRequest(BaseModel):
 
 def create_app(db=None) -> FastAPI:
     db = db or open_db()
+    load_examples(db)
     jobs = Jobs(db)
     app = FastAPI(title="knowyourcode", docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(SmallBodies)
     app.add_middleware(CORSMiddleware, allow_origins=config.ALLOWED_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["content-type"], expose_headers=["retry-after"])
     checked: dict[tuple[str, str], float] = {}
+    streams = 0
 
     def client(request: Request) -> str:
         ip = request.client.host if request.client else "?"
@@ -55,7 +101,8 @@ def create_app(db=None) -> FastAPI:
 
     def delete(owner: str, name: str):
         db.run("DELETE FROM results WHERE lower(owner)=lower(?) AND lower(name)=lower(?)", owner, name)
-        db.run("DELETE FROM questions WHERE card_key LIKE ?", f"{owner}/{name}@%")
+        prefix = f"{owner}/{name}@".lower()
+        db.run("DELETE FROM questions WHERE substr(lower(card_key), 1, ?) = ?", len(prefix), prefix)
 
     def stored(owner: str, name: str, sha: str) -> str | None:
         rows = db.run("SELECT body FROM results WHERE lower(owner)=lower(?) AND lower(name)=lower(?) AND sha=? AND version=?",
@@ -123,8 +170,19 @@ def create_app(db=None) -> FastAPI:
     @app.get("/analyses/{job_id}/events")
     async def events(job_id: str):
         job_or_404(job_id)
+        if streams >= MAX_STREAMS:
+            raise HTTPException(503, "Too many live connections. The page will check again by itself.")
 
         async def stream():
+            nonlocal streams
+            streams += 1
+            try:
+                async for chunk in follow():
+                    yield chunk
+            finally:
+                streams -= 1
+
+        async def follow():
             last = None
             for _ in range(config.JOB_SECONDS * 2):
                 job = await asyncio.to_thread(jobs.get, job_id)

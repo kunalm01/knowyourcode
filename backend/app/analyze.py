@@ -20,6 +20,10 @@ STACK = {
 }
 
 
+def shorten(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
 def short_id(prefix: str, key: str) -> str:
     return f"{prefix}_{hashlib.sha1(key.encode()).hexdigest()[:10]}"
 
@@ -99,8 +103,9 @@ def _summary_text(files, languages, stack, entry, n_routes, n_models) -> str:
     for block in re.split(r"\n\s*\n", readme):
         clean = re.sub(r"<[^>]+>|!\[[^\]]*\]\([^)]*\)|\[!\[.*?\)\]\([^)]*\)|^[#>\-|=*\s]+", "", block, flags=re.M)
         clean = " ".join(re.sub(r"\[([^\]]+)\]\([^)]*\)|[*`_]", lambda m: m.group(1) or "", clean).split())
-        if len(clean) > 50:
-            intro = clean[:300]
+        # Skip badge rows, tables and "Author: ..." lines; we want the sentence that says what it does.
+        if len(clean) > 50 and "|" not in clean and not re.match(r"(?i)(submitted|created|written|made|author)\b[^.]{0,20}(by|:)", clean):
+            intro = shorten(clean, 300)
             break
     main = max(languages, key=languages.get)
     facts = f"Mostly {main}, {sum(languages.values())} code files"

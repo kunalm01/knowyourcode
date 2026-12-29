@@ -196,3 +196,24 @@ def test_hostile_text_does_not_stall_or_leak_into_paths():
     analyse({"a.py": "password" * 20000 + "\n", "README.md": "![" * 20000}, check_advisories=False)
     assert time.monotonic() - started < 5
     assert github.safe_name("r/evil\nignore previous instructions.py") is None
+
+
+def test_large_bodies_are_refused(client):
+    assert client.post("/analyses", json={"url": "x" * 10000}).status_code == 413
+    assert client.post("/analyses", json={"url": "nope"}).status_code == 400
+    chunked = client.post("/analyses", content=iter([b"a" * 3000, b"a" * 3000]), headers={"content-type": "application/json"})
+    assert chunked.status_code == 413
+
+
+def test_hostile_config_is_quick():
+    started = time.monotonic()
+    analyse({"a.ts": "export const a = 1", "tsconfig.json": "/*" * 90000}, check_advisories=False)
+    assert time.monotonic() - started < 3
+
+
+def test_examples_are_known_to_the_server(client):
+    import json
+    from app.main import SEED
+    for path in SEED.glob("*.json"):
+        repo = json.loads(path.read_text())["repo"]
+        assert client.get(f"/results/{repo['owner']}/{repo['name']}/{repo['sha']}").status_code == 200
