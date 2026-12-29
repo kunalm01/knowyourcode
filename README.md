@@ -1,99 +1,63 @@
-<div align="center">
-
 # knowyourcode
 
-**AI wrote your code. Do you know it?**
+**AI wrote your code. Do you know it?** Paste a public GitHub link and see the few parts that matter, what breaks if you change them, and where they are.
 
-Paste a public GitHub link and get the few parts that matter, what breaks if you change them, and where they are.
+**[knowyourcode.pages.dev](https://knowyourcode.pages.dev)** · [![CI](https://github.com/kunalm01/knowyourcode/actions/workflows/ci.yml/badge.svg)](https://github.com/kunalm01/knowyourcode/actions/workflows/ci.yml)
 
-[![CI](https://github.com/kunalm01/knowyourcode/actions/workflows/ci.yml/badge.svg)](https://github.com/kunalm01/knowyourcode/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
-![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
-![Hosting](https://img.shields.io/badge/hosting-free%20tiers-12705f)
+![The start page](docs/screenshots/start.jpg)
 
-### [Try it live →](https://knowyourcode.pages.dev)
-
-<a href="https://knowyourcode.pages.dev"><img src="docs/screenshots/start.jpg" alt="The start page: a contour map behind the question 'AI wrote it. Do you know it?' and a box for a GitHub link" width="100%"></a>
-
-</div>
-
-The server is on a free plan and sleeps when idle, so the first analysis after a quiet spell takes about a minute to start. The three examples open at once.
-
-## Why
-
-Code now gets written faster than it gets read. A wiki of thirty generated pages is one more thing nobody reads. knowyourcode answers a narrower question: **what do I need to know before I change this?**
-
-## What you get
-
-### Must-know cards, with the lines to prove it
-The five to ten parts that matter most, ranked from the code's structure. Each says what it does, what breaks if you change it, why it ranked there, and links to the exact lines.
-
-<img src="docs/screenshots/ai-overview.jpg" alt="A card for serializer.py explaining what it does and what breaks if you change it" width="100%">
-
-### Your code as a country
-Folders are territories and files are towns. The capital is the file most others rely on, ports take web requests and vaults hold data. Point at a town to see its roads, or take the guided tour. Land stays hatched until you know it.
-
-<img src="docs/screenshots/country.jpg" alt="A map with one region per folder and roads from a selected file to the files it connects with" width="100%">
-
-### Pull a block and see what shakes
-Files are stacked on what they rely on. Press one to see everything that could feel the change.
-
-<img src="docs/screenshots/structure.jpg" alt="Files drawn as stacked blocks, with typing.py pulled out and the blocks resting on it highlighted" width="100%">
-
-### And the rest
-- **Walkthrough:** follow a web request from its route towards the data.
-- **Weak spots:** common mistakes, circular imports, hard-to-change files, missing tests, and counts of possible secrets and vulnerable packages. Each comes with a prompt for your coding agent.
-- **What changed:** analyse again after a push to see which must-know parts moved.
-- **Side quest:** three questions about any part, only if you ask. Never scored.
-- **Atlas:** a picture of your country to download, with stamps for what you've covered.
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/atlas.jpg" alt="A downloadable poster of the code as a country"></td>
-<td width="50%"><img src="docs/screenshots/start-dark.jpg" alt="The start page in the dark theme"></td>
-</tr>
-</table>
-
-## How it works
+## Architecture
 
 ```mermaid
-flowchart LR
-    B[Browser<br/>React on Cloudflare Pages] -->|GitHub link| A[API<br/>FastAPI on Render]
-    A -->|download, never run| G[(GitHub)]
-    A --> P[Parse with tree-sitter<br/>rank and find weak spots]
-    P -->|numbered excerpts| M[Gemini]
-    M -->|explanations| V[Check every citation]
-    V --> D[(Postgres on Neon)]
-    B -.->|your own key, direct| AI[Gemini, Claude or OpenAI]
-    B -->|read the cited lines| G
+flowchart TB
+    U([You]) --> W["<b>Web app</b><br/>React, TypeScript<br/><i>Cloudflare Pages</i>"]
+    W -- "repo link" --> API
+
+    subgraph API["<b>API</b> · FastAPI on Render"]
+        direction LR
+        F["1. Fetch<br/>never run"] --> P["2. Parse<br/>tree-sitter"] --> R["3. Rank and<br/>find weak spots"] --> E["4. Explain"] --> V["5. Check every<br/>cited line"]
+    end
+
+    F <-. "code" .-> GH[(GitHub)]
+    E <-. "numbered excerpts" .-> AI[Gemini]
+    V --> DB[("Postgres<br/><i>Neon</i>")]
+    DB -- "saved result" --> W
 ```
 
-The structure comes from parsing the code, so the model cannot invent a file or a box on the map. It only explains what the parser found. Each cited range is checked to exist, a second pass asks whether it supports the claim, and anything unsupported is labelled **inferred**. Without a model, or when the free quota runs out, you still get the ranking, the map and the weak spots.
+**The one design decision that matters:** the structure comes from parsing the code, and the model only explains what the parser found. It cannot invent a file or a box on the map. A claim whose cited lines don't support it is labelled *inferred*. Without a model, the ranking, map and weak spots still work.
 
-## Safety
+## What it shows
 
-- Repository code is read into memory, **never installed or run**.
-- Repository text is treated as untrusted: the model gets no tools or secrets, and its output is shown as plain text.
-- Possible secrets are reported as a count. No file, line or value is shown, and recognised keys are removed before anything reaches a model.
-- Your own AI key goes from your browser straight to the provider. It never reaches this server.
-- Public repositories only. Result pages are marked unofficial and AI-generated.
+**Must-know cards.** The parts that matter most, what each does and what breaks if you change it, with the exact lines.
 
-No tool is free of mistakes. Treat the explanations as a guide and read the cited lines.
+![A card explaining serializer.py](docs/screenshots/ai-overview.jpg)
+
+**A country.** Folders are territories, files are towns, and roads show what connects to what.
+
+![The code drawn as a map](docs/screenshots/country.jpg)
+
+**What a change would reach.** Press a block and everything resting on it lights up.
+
+![Files stacked by what they rely on](docs/screenshots/structure.jpg)
+
+**An atlas to keep.** A picture of the map, with what you've covered marked.
+
+![A downloadable poster of the map](docs/screenshots/atlas.jpg)
+
+Also: a request walkthrough, weak spots with a fix prompt for your coding agent, what changed since the last analysis, optional questions, and an [MCP server](mcp/README.md) for agents.
+
+## Safe to point at a repo
+
+- Code is read in memory, never installed or run.
+- Repository text is treated as untrusted input; the model has no tools or secrets.
+- Possible secrets are only counted, never shown.
+- Your own AI key goes from your browser to the provider and never reaches the server.
 
 ## Limits
 
-Python, TypeScript and JavaScript. Up to 500 source files and a 25 MB download. To stay free: 3 new analyses a day per visitor and 25 in total. Repositories already analysed open without using the quota. "Could be affected" is based on imports, so calls made in other ways are not seen.
+Public Python, TypeScript and JavaScript repos, up to 500 source files. Free hosting means 3 new analyses a day per visitor, 25 in total, and about a minute to wake after a quiet spell. Impact is worked out from imports, so other kinds of calls are not seen.
 
-## Built with
-
-| Part | Tools |
-|---|---|
-| Web | React, TypeScript, Vite, a WebGL2 shader for the terrain, SVG maps |
-| API | Python, FastAPI, tree-sitter, a background worker, server-sent events |
-| Data | Postgres (SQLite locally) |
-| Hosting | Cloudflare Pages, Render, Neon |
-
-## Run it locally
+## Run it
 
 ```bash
 backend/scripts/serve.sh
@@ -103,30 +67,17 @@ backend/scripts/serve.sh
 cd web && npm install && npm run dev
 ```
 
-It works without any keys, using the parser alone. Optional environment variables for the server: `GEMINI_API_KEY` for written explanations and `GITHUB_TOKEN` (read-only) for higher GitHub limits.
+No keys needed. `GEMINI_API_KEY` adds written explanations and `GITHUB_TOKEN` raises GitHub's limits.
 
-### Tests
+<details>
+<summary>Tests and hosting your own</summary>
 
-```bash
-cd backend && uv run pytest -q
-```
+Tests: `cd backend && uv run pytest -q` and `cd web && npm test -- --run`.
 
-```bash
-cd web && npm test -- --run
-```
+1. Create a Neon database.
+2. On Render, create a Blueprint from this repo and set `DATABASE_URL`, `GEMINI_API_KEY`, `GITHUB_TOKEN` and `ALLOWED_ORIGINS` (your web address, no trailing slash).
+3. On Cloudflare Pages use root `web`, build command `npm run build`, output `dist`, and set `VITE_API_URL` to the Render address.
 
-## Use it from your coding agent
+Rate limits use the last `X-Forwarded-For` entry (`TRUSTED_PROXY_HOPS=1`); raise it if one visitor's wait blocks another. Delete a saved result with `DELETE /results/{owner}/{repo}` and the `X-Admin-Key` header.
 
-An [MCP server](mcp/README.md) lets your agent ask what is risky before it edits.
-
-## Deploy your own, for free
-
-1. **Database:** create a Neon project and copy its connection string.
-2. **API:** on Render, create a Blueprint from this repo and set `DATABASE_URL`, `GEMINI_API_KEY`, `GITHUB_TOKEN` and `ALLOWED_ORIGINS` (your web address, no trailing slash).
-3. **Web:** on Cloudflare Pages, set root `web`, build command `npm run build`, output `dist`, and `VITE_API_URL` to your Render address.
-
-Rate limits use the last `X-Forwarded-For` entry (`TRUSTED_PROXY_HOPS=1`). If one visitor's wait blocks another on your host, raise it. Serve the web app from its own address so a remembered key is not shared with other sites.
-
-## Removing a result
-
-Open an issue naming the repository. The service owner can delete it with `DELETE /results/{owner}/{repo}` and the `X-Admin-Key` header. Results for repositories made private are deleted when next requested.
+</details>
