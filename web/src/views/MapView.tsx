@@ -6,6 +6,7 @@ import { setGotIt, useGotIt } from "../store";
 import type { RepoRef, Result } from "../types";
 import { Code } from "./Code";
 import { Impact } from "./Impact";
+import { Prose } from "./Prose";
 import { Stamps } from "./Stamps";
 
 type Props = { result: Result; repo: RepoRef; componentId?: string; file?: string };
@@ -96,7 +97,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
         )}
         <a className="button" href={resultHref(repo, "atlas")}>Share this atlas</a>
       </div>
-      <div className="country" ref={board}>
+      <div className={stop ? "country touring" : "country"} ref={board}>
         <svg viewBox={view.join(" ")} data-zoom={zoom < 0.9 ? "near" : "far"} style={{ minWidth: stop ? 0 : Math.min(country.width, 560), ["--zoom" as string]: zoom }} role="group" aria-label="Map of the code">
           <defs>
             <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -160,8 +161,8 @@ export function MapView({ result, repo, componentId, file }: Props) {
         <aside className="guide" aria-live="polite">
           <p className="step">Stop {stopAt! + 1} of {stops.length}{stop.path === country.capital ? " · the capital" : ""}</p>
           <h3>{stop.card.title}</h3>
-          <p className="text">{stop.card.what}</p>
-          <p className="text"><b>If you change it:</b> {stop.card.breaks}</p>
+          <p className="text"><Prose text={stop.card.what} /></p>
+          <p className="text"><b>If you change it:</b> <Prose text={stop.card.breaks} /></p>
           <div className="row">
             <button disabled={stopAt === 0} onClick={() => setStopAt(stopAt! - 1)}>← Back</button>
             <button

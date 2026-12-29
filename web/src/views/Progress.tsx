@@ -34,7 +34,7 @@ export function Progress({ id }: { id: string }) {
 
   return (
     <section className="survey">
-      <h1>Surveying your code</h1>
+      <h1>{failed ? "The survey stopped" : "Surveying your code"}</h1>
       {!failed && <div className="radar" aria-hidden="true" />}
       {failed ? (
         <Failure message={failed} onRetry={job?.status === "failed" ? undefined : () => setAttempt(attempt + 1)}>
@@ -46,14 +46,16 @@ export function Progress({ id }: { id: string }) {
           The free server can take about a minute to wake.
         </p>
       )}
-      <ol className="steps" aria-live="polite">
-        {STEPS.map(([step, label], i) => (
-          <li key={step} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>
-            {label}
-          </li>
-        ))}
-      </ol>
-      {job && (
+      {!failed && (
+        <ol className="steps" aria-live="polite">
+          {STEPS.map(([step, label], i) => (
+            <li key={step} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>
+              {label}
+            </li>
+          ))}
+        </ol>
+      )}
+      {job && !failed && (
         <dl className="counts">
           {Object.entries(job.counts).map(([k, v]) => (
             <div key={k}>

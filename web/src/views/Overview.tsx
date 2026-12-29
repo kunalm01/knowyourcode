@@ -3,6 +3,7 @@ import { useGotIt } from "../store";
 import type { RepoRef, Result } from "../types";
 import { Inferred } from "../ui";
 import { ChangesNote } from "./ChangesNote";
+import { Prose } from "./Prose";
 
 export function Overview({ result, repo }: { result: Result; repo: RepoRef }) {
   const got = useGotIt(`${repo.owner}/${repo.repo}`);
@@ -12,7 +13,7 @@ export function Overview({ result, repo }: { result: Result; repo: RepoRef }) {
     <>
       <ChangesNote result={result} repo={repo} />
       <p className="lede">
-        {summary.text} {summary.source === "ai" ? <Inferred /> : <span className="tag">parser-only</span>}
+        <Prose text={summary.text} /> {summary.source === "ai" ? <Inferred /> : <span className="tag">parser-only</span>}
       </p>
       <dl className="facts">
         <div>

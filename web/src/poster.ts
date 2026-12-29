@@ -13,9 +13,12 @@ export function poster(country: Country, visited: Set<string>, must: Set<string>
   const seen = [...must].filter((p) => visited.has(p)).length;
   // Skip a label rather than print it over another one.
   const taken: { x: number; y: number; w: number }[] = [];
+  const towns = country.territories.flatMap((t) => t.towns);
   const room = (x: number, y: number, text: string) => {
     const w = text.length * 6.7;
     if (taken.some((t) => Math.abs(t.y - y) < 13 && Math.abs(t.x - x) < (t.w + w) / 2)) return false;
+    // a label sits from y-9 to y+3; it must not run under any town
+    if (towns.some((o) => Math.abs(o.x - x) < w / 2 + o.r && o.y + o.r > y - 9 && o.y - o.r < y + 3)) return false;
     taken.push({ x, y, w });
     return true;
   };
@@ -23,7 +26,7 @@ export function poster(country: Country, visited: Set<string>, must: Set<string>
     .map((t) => {
       const need = t.towns.filter((w) => must.has(w.path));
       const done = need.length > 0 && need.every((w) => visited.has(w.path));
-      const towns = t.towns
+      const drawn = t.towns
         .map((w) => {
           const fill = visited.has(w.path) ? C.seen : w.kind === "capital" ? C.accent : C.sheet;
           const label = (w.kind === "capital" || must.has(w.path)) && room(w.x, w.y - w.r - 6, short(w.path))
@@ -32,7 +35,7 @@ export function poster(country: Country, visited: Set<string>, must: Set<string>
           return `<circle cx="${w.x}" cy="${w.y}" r="${w.r}" fill="${fill}" stroke="${C.ink}" stroke-width="1.5"/>${label}`;
         })
         .join("");
-      return `<path d="${t.outline}" fill="${done ? C.wash : C.land}" stroke="${done ? C.seen : C.ink}" stroke-width="1.5"/>${towns}` +
+      return `<path d="${t.outline}" fill="${done ? C.wash : C.land}" stroke="${done ? C.seen : C.ink}" stroke-width="1.5"/>${drawn}` +
         `<text x="${t.x}" y="${t.y + t.r * 0.82}" font-size="19" font-style="italic" font-family="Georgia, serif" text-anchor="middle" fill="${C.ink}" stroke="${C.land}" stroke-width="4" paint-order="stroke">${esc(short(t.label))}</text>`;
     })
     .join("");

@@ -51,6 +51,7 @@ export async function wake(timeoutMs = 120_000): Promise<void> {
 export const startAnalysis = (url: string) => call<{ job_id?: string; cached?: RepoRef }>("/analyses", { url });
 export const getJob = (id: string) => call<Job>(`/analyses/${encodeURIComponent(id)}`);
 export const getChanges = (r: RepoRef) => call<Changes>(`/results/${r.owner}/${r.repo}/${r.sha}/changes`);
+export const getHealth = () => call<{ ok: boolean; ai: boolean }>("/health");
 export const flagQuestion = (id: string) => call<void>(`/questions/${encodeURIComponent(id)}/flag`, undefined, "POST");
 
 const resultPath = (r: RepoRef) => `/results/${r.owner}/${r.repo}/${r.sha}`;

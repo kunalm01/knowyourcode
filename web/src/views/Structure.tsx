@@ -22,7 +22,9 @@ export function Structure({ result, repo }: { result: Result; repo: RepoRef }) {
   const code = hit.filter((h) => !result.files.find((f) => f.path === h.path)?.is_test);
   const card = result.cards.find((c) => picked && c.paths.includes(picked));
   const component = result.map.components.find((c) => picked && c.files.includes(picked));
-  const most = Math.max(1, ...result.files.map((f) => f.imported_by.length));
+  const tests = new Set(result.files.filter((f) => f.is_test).map((f) => f.path));
+  const weight = new Map(result.files.map((f) => [f.path, f.imported_by.filter((p) => !tests.has(p)).length]));
+  const most = Math.max(1, ...weight.values());
   const shown = rows.reduce((n, r) => n + r.length, 0);
   const total = strata(result.files, Infinity).reduce((n, r) => n + r.length, 0);
 
@@ -42,7 +44,7 @@ export function Structure({ result, repo }: { result: Result; repo: RepoRef }) {
                 <button
                   key={`${f.path}${mode ? round : ""}`}
                   className={`block${mode}${gotPaths.has(f.path) ? " visited" : ""}`}
-                  style={{ flexGrow: 1 + (f.imported_by.length / most) * 5, animationDelay: `${(wave ?? 0) * 140}ms` }}
+                  style={{ flexGrow: 1 + (weight.get(f.path)! / most) * 5, animationDelay: `${(wave ?? 0) * 140}ms` }}
                   aria-pressed={f.path === picked}
                   title={f.path}
                   onClick={() => {
@@ -51,7 +53,7 @@ export function Structure({ result, repo }: { result: Result; repo: RepoRef }) {
                   }}
                 >
                   <b>{name(f.path)}</b>
-                  <span>{f.imported_by.length ? `${f.imported_by.length} rest on it` : "top block"}</span>
+                  <span>{weight.get(f.path) ? `${weight.get(f.path)} rest on it` : "top block"}</span>
                 </button>
               );
             })}
@@ -63,7 +65,11 @@ export function Structure({ result, repo }: { result: Result; repo: RepoRef }) {
         {file ? (
           <>
             <h2>
-              Change <code>{name(file.path)}</code> and {code.length === 1 ? "1 other source file" : `${code.length} other source files`} could feel it.
+              {code.length === 0 ? (
+                <>Nothing else imports <code>{name(file.path)}</code>, so changing it shakes no other file.</>
+              ) : (
+                <>Change <code>{name(file.path)}</code> and {code.length === 1 ? "1 other source file" : `${code.length} other source files`} could feel it.</>
+              )}
             </h2>
             {code.length > 0 && <p>{code.slice(0, 12).map((h) => <code key={h.path} className="chip">{h.path}</code>)}{code.length > 12 && ` and ${code.length - 12} more`}</p>}
             <div className="row">

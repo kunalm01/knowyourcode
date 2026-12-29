@@ -32,6 +32,11 @@ export function App() {
   const online = useOnline();
   const [theme, setTheme] = useState(currentTheme);
   useEffect(() => {
+    const open = () => setSettings(true);
+    addEventListener("kyc:settings", open);
+    return () => removeEventListener("kyc:settings", open);
+  }, []);
+  useEffect(() => {
     const system = typeof matchMedia !== "undefined" ? matchMedia("(prefers-color-scheme: dark)") : null;
     const follow = () => setTheme(currentTheme());
     system?.addEventListener("change", follow);

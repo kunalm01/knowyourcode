@@ -1,12 +1,22 @@
 """Pre-build example results for the front end: python scripts/examples.py owner/repo ..."""
 import datetime
 import json
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import PIPELINE_VERSION, github  # noqa: E402
 from app.analyze import analyse, shorten  # noqa: E402
+
+
+def first_sentences(text: str, limit: int = 200) -> str:
+    out = ""
+    for sentence in re.split(r"(?<=[.!?]) ", text):
+        if out and len(out) + len(sentence) + 1 > limit:
+            break
+        out = f"{out} {sentence}".strip()
+    return shorten(out, limit)
 
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "examples"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -26,6 +36,6 @@ for slug in sys.argv[1:]:
     result["ai"]["notice"] = "Example built without AI: these notes come from the parser."
     for folder in (OUT, SEED):
         (folder / f"{name}.json").write_text(json.dumps(result, separators=(",", ":")))
-    index.append({"owner": info["owner"], "repo": info["name"], "sha": sha, "file": f"{name}.json", "blurb": shorten(result["summary"]["text"], 260)})
+    index.append({"owner": info["owner"], "repo": info["name"], "sha": sha, "file": f"{name}.json", "blurb": first_sentences(result["summary"]["text"])})
     print(slug, len(result["cards"]), "cards")
 (OUT / "index.json").write_text(json.dumps(index, indent=2) + "\n")

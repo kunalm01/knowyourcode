@@ -9,6 +9,7 @@ import { CopyButton, CostButton, Failure, Inferred, Loading } from "../ui";
 import { Citations } from "./Citations";
 import { FixActions } from "./FixPrompt";
 import { Impact } from "./Impact";
+import { Prose } from "./Prose";
 import { TestMe } from "./TestMe";
 
 export function CardDetail({ result, repo, id }: { result: Result; repo: RepoRef; id?: string }) {
@@ -36,15 +37,15 @@ export function CardDetail({ result, repo, id }: { result: Result; repo: RepoRef
       <p>{card.paths.map((p) => <code key={p} className="chip">{p}</code>)}</p>
 
       <h3>What it does {label}</h3>
-      <p className="text">{card.what}</p>
+      <p className="text"><Prose text={card.what} /></p>
       <h3>What breaks if you change it {label}</h3>
-      <p className="text">{card.breaks}</p>
+      <p className="text"><Prose text={card.breaks} /></p>
       <h3>Why it ranked here</h3>
       <ul>{card.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
       {(card.improve || card.copy_prompt || findings.length > 0) && (
         <>
           <h3>Suggested fix {card.improve && label}</h3>
-          {card.improve && <p className="text">{card.improve}</p>}
+          {card.improve && <p className="text"><Prose text={card.improve} /></p>}
           {card.copy_prompt && <CopyButton text={card.copy_prompt} />}
           {findings.map((f) => (
             <div key={f.id} className="finding">

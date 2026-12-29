@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useKey } from "../ai/key";
 import { cardFiles, loadExcerpts, questionsPrompt, SYSTEM, toQuestions } from "../ai/prompt";
 import { complete } from "../ai/providers";
-import { flagQuestion, getQuestions } from "../api";
+import { flagQuestion, getHealth, getQuestions } from "../api";
 import type { Card, Question, RepoRef, Result } from "../types";
 import { CostButton, Failure, Loading } from "../ui";
 import { Citations } from "./Citations";
@@ -11,6 +11,13 @@ import { Citations } from "./Citations";
 export function TestMe({ repo, result, card }: { repo: RepoRef; result: Result; card: Card }) {
   const key = useKey();
   const [state, setState] = useState<{ busy?: boolean; error?: string; questions?: Question[]; own?: boolean }>({});
+
+  // Say a key is needed up front, instead of offering a button that can only fail.
+  const [serverAi, setServerAi] = useState(true);
+  useEffect(() => {
+    if (!key) getHealth().then((h) => setServerAi(h?.ai !== false), () => {});
+  }, [key]);
+  const needsKey = !key && !serverAi;
 
   async function start() {
     setState({ busy: true });
@@ -33,7 +40,14 @@ export function TestMe({ repo, result, card }: { repo: RepoRef; result: Result; 
       {!state.questions && (
         <>
           <p className="muted">Three questions about this part. Optional, not scored.</p>
-          <CostButton busy={state.busy} onPress={start}>Test me</CostButton>
+          {needsKey ? (
+            <>
+              <p>Questions need an AI model, and this server has no free one set up.</p>
+              <button onClick={() => dispatchEvent(new Event("kyc:settings"))}>Add your own AI key</button>
+            </>
+          ) : (
+            <CostButton busy={state.busy} onPress={start}>Test me</CostButton>
+          )}
         </>
       )}
       {state.busy && <Loading label="Writing questions…" />}
