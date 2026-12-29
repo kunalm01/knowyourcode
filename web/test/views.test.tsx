@@ -16,7 +16,9 @@ describe("result screens", () => {
     expect(out.indexOf("Login and tokens")).toBeLessThan(out.indexOf("Database models"));
   });
   it("card shows the fixes, parser label and side quest on request only", () => {
-    expect(html("card", "auth")).toContain("Copy as prompt");
+    // one copy button per weak spot, not a second one for the card
+    expect(html("card", "auth")).toContain("Copy template");
+    expect(html("card", "auth")).not.toContain("Copy as prompt");
     expect(html("card", "auth")).toContain("Write a fix prompt");
     expect(html("card", "auth")).toContain("Test me");
     expect(html("card", "auth")).not.toContain("Explain with my key");
