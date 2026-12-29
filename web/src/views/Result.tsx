@@ -8,6 +8,7 @@ import { Atlas } from "./Atlas";
 import { CardDetail } from "./CardDetail";
 import { MapView } from "./MapView";
 import { Overview } from "./Overview";
+import { Terrain } from "./Terrain";
 import { Structure } from "./Structure";
 import { Walkthrough } from "./Walkthrough";
 import { Weak } from "./Weak";
@@ -45,6 +46,7 @@ export function ResultBody({ result, rest }: { result: Result; rest: string[] })
   return (
     <>
       <div className="repo-head">
+        <Terrain />
         <h1>
           {ref.owner}/<b>{ref.repo}</b>
         </h1>

@@ -91,7 +91,9 @@ def analyse(files: dict[str, str], secret_files: int = 0, churn: dict[str, int] 
             "files": len(parsed), "lines": sum(f["lines"] for f in parsed.values()),
         },
         "cards": cards,
-        "map": _map(code, edges, route_files, model_files),
+        # Examples, scripts and docs would crowd the real code off the map.
+        "map": _map([p for p in code if not SIDE_PATH.search(p)] if sum(not SIDE_PATH.search(p) for p in code) >= 5 else code,
+                    edges, route_files, model_files),
         "files": [{
             "path": p, "language": f["language"], "lines": f["lines"], "score": scores[p], "is_test": p in tests,
             "imports": edges[p], "imported_by": sorted(reverse[p]),
@@ -110,8 +112,12 @@ def _summary_text(files, languages, stack, entry, n_routes, n_models) -> str:
     readme = redact_text(readme)
     intro = ""
     for block in re.split(r"\n\s*\n", readme):
+        # Headings, lists, quotes, tables and notices are not a description of the project.
+        if re.match(r"\s*([-*+>|]\s|\d+\.\s|#)", block) or re.search(r"(?i)sponsor|\[!", block):
+            continue
         clean = re.sub(r"<[^>]+>|!\[[^\]]*\]\([^)]*\)|\[!\[.*?\)\]\([^)]*\)|^[#>\-|=*\s]+", "", block, flags=re.M)
-        clean = " ".join(re.sub(r"\[([^\]]+)\]\([^)]*\)|[*`_]", lambda m: m.group(1) or "", clean).split())
+        clean = re.sub(r"\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])?", r"\1", clean)  # links keep their words
+        clean = " ".join(re.sub(r"[*`_\u2600-\u27bf\U0001f300-\U0001faff\ufe0f]", "", clean).split())
         # Skip badge rows, tables and "Author: ..." lines; we want the sentence that says what it does.
         if len(clean) > 50 and "|" not in clean and not re.match(r"(?i)(submitted|created|written|made|author)\b[^.]{0,20}(by|:)", clean):
             intro = shorten(clean, 300)

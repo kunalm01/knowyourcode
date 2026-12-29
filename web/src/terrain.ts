@@ -1,10 +1,7 @@
-// A contour map: value noise, traced with marching squares.
-// It is drawn once. All movement is done by moving finished layers, which the graphics card does
-// without any redrawing, so it stays smooth on any machine.
+// The living map behind the pages. A small shader draws contour lines for every pixel on the graphics card,
+// so they can flow, bend around the pointer and ripple on a click while staying smooth.
 
-const CELL = 10;
-const LEVELS = 11;
-
+/** Value noise, also used to draw coastlines on the country map. */
 const hash = (x: number, y: number, z: number) => {
   const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
   return s - Math.floor(s);
@@ -24,147 +21,185 @@ export function noise(x: number, y: number, z: number): number {
   return mix(at(0), at(1), w);
 }
 
-// For each of the 16 corner cases: which cell edges (0 top, 1 right, 2 bottom, 3 left) a line joins.
-const SEGMENTS: number[][] = [
-  [], [3, 2], [2, 1], [3, 1], [0, 1], [3, 0, 2, 1], [0, 2], [3, 0],
-  [3, 0], [0, 2], [0, 1, 3, 2], [0, 1], [3, 1], [2, 1], [3, 2], [],
-];
+const VERTEX = `#version 300 es
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
 
-type Segment = [number, number, number, number];
+const FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 size;       // CSS pixels
+uniform float dpr, time, lift, strength;
+uniform vec2 pointer;    // CSS pixels from the top left
+uniform vec3 ripple;     // x, y, seconds since the click
+uniform vec3 line, hot, low, high;
+out vec4 colour;
 
-/** The contour segments for one level, in pixels. */
-function trace(field: Float32Array, cols: number, rows: number, level: number): Segment[] {
-  const out: Segment[] = [];
-  for (let j = 0; j < rows - 1; j++)
-    for (let i = 0; i < cols - 1; i++) {
-      const a = field[j * cols + i], b = field[j * cols + i + 1];
-      const c = field[(j + 1) * cols + i + 1], d = field[(j + 1) * cols + i];
-      const seg = SEGMENTS[(a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0)];
-      for (let s = 0; s < seg.length; s += 2) {
-        const at = (e: number) => [
-          (e === 0 ? i + (level - a) / (b - a) : e === 2 ? i + (level - d) / (c - d) : e === 1 ? i + 1 : i) * CELL,
-          (e === 1 ? j + (level - b) / (c - b) : e === 3 ? j + (level - a) / (d - a) : e === 2 ? j + 1 : j) * CELL,
-        ];
-        out.push([...at(seg[s]), ...at(seg[s + 1])] as Segment);
-      }
-    }
-  return out;
+float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float value(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(rnd(i), rnd(i + vec2(1, 0)), f.x), mix(rnd(i + vec2(0, 1)), rnd(i + vec2(1, 1)), f.x), f.y);
 }
 
-function paint(canvas: HTMLCanvasElement, width: number, height: number, levels: Segment[][], hot: boolean) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const scale = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
-  ctx.scale(scale, scale);
-  ctx.lineCap = "round";
-  const style = getComputedStyle(canvas);
-  const colour = style.getPropertyValue(hot ? "--accent" : "--contour").trim() || "#888";
-  levels.forEach((segments, l) => {
-    const major = (l + 1) % 4 === 0;
-    ctx.beginPath();
-    for (const [x1, y1, x2, y2] of segments) {
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-    }
-    ctx.strokeStyle = colour;
-    ctx.globalAlpha = hot ? (major ? 0.95 : 0.55) : major ? 0.5 : 0.24;
-    ctx.lineWidth = major ? 1.4 : 0.9;
-    ctx.stroke();
-  });
-}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, size.y * dpr - gl_FragCoord.y) / dpr;
+  vec2 d = p - pointer;
+  float near = exp(-dot(d, d) / 24000.0);
+  // the pointer raises a hill, and the land is dragged towards it
+  vec2 q = (p - d * near * 0.35 * lift) / 230.0;
+  float h = value(q + vec2(time * 0.035, time * 0.012)) * 0.62
+          + value(q * 2.3 - vec2(time * 0.05, -time * 0.03)) * 0.26
+          + value(q * 5.1 + time * 0.04) * 0.12;
+  h += near * 0.42 * lift;
+  // a ring spreading from a click
+  float r = distance(p, ripple.xy), front = ripple.z * 520.0;
+  float wave = exp(-pow((r - front) / 46.0, 2.0)) * exp(-ripple.z * 1.4);
+  h += wave * 0.14;
 
-/**
- * `host` holds two canvases of the same map: a quiet one, and a bright one seen only through a lens that follows
- * the pointer. Only `transform` changes while the pointer moves.
- */
-export function startTerrain(host: HTMLElement): () => void {
-  const plane = host.querySelector<HTMLElement>(".plane")!;
-  const lens = host.querySelector<HTMLElement>(".lens")!;
-  const inner = host.querySelector<HTMLElement>(".lens-map")!;
-  const [quiet, bright] = host.querySelectorAll("canvas");
+  float v = h * 15.0;
+  float width = max(fwidth(v), 1e-4);
+  float thin = 1.0 - smoothstep(0.0, 1.35, abs(fract(v - 0.5) - 0.5) / width);
+  float major = 1.0 - smoothstep(0.0, 2.1, abs(fract(v / 5.0 - 0.5) - 0.5) * 5.0 / width);
+
+  float height = clamp((h - 0.25) * 1.6, 0.0, 1.0);
+  vec3 tint = mix(low, high, height);                      // bands of altitude
+  float band = floor(v) / 15.0;
+  float wash = (0.05 + 0.20 * band * band) * strength;
+  float glow = clamp(near * lift * 1.25 + wave, 0.0, 1.0);
+  vec3 stroke = mix(line, hot, clamp(glow * 1.3 + smoothstep(0.66, 0.9, h), 0.0, 1.0));
+  float ink = max(thin * 0.34, major * 0.62) * strength + thin * glow * 0.7;
+  ink = clamp(ink, 0.0, 1.0);
+  float alpha = ink + wash * (1.0 - ink);
+  colour = vec4((stroke * ink + tint * wash * (1.0 - ink)), alpha);  // premultiplied
+}`;
+
+const rgb = (hex: string): [number, number, number] => {
+  const n = parseInt(hex.trim().replace("#", ""), 16);
+  return Number.isNaN(n) ? [0.5, 0.5, 0.5] : [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
+
+export function startTerrain(canvas: HTMLCanvasElement): () => void {
+  const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true });
+  if (!gl) return () => {}; // the page is fine without the decoration
+  const program = gl.createProgram()!;
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return () => {};
+  gl.useProgram(program);
+  const u = (name: string) => gl.getUniformLocation(program, name);
+  const at = {
+    size: u("size"), dpr: u("dpr"), time: u("time"), lift: u("lift"), strength: u("strength"),
+    pointer: u("pointer"), ripple: u("ripple"), line: u("line"), hot: u("hot"), low: u("low"), high: u("high"),
+  };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fine = matchMedia("(pointer: fine)").matches;
-  const margin = 40; // room for the drift and parallax, so no edge ever shows
-  let width = 0, height = 0, frame = 0, last = 0, pending = 0;
-  const at = { x: 0, y: 0 }, to = { x: 0, y: 0 };
+  const dpr = Math.min(devicePixelRatio || 1, 1.5); // sharp enough, and half the work of full retina
+  let width = 0, height = 0, frame = 0, last = 0, seen = true;
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, lift: 0, on: false };
+  const ripple = { x: 0, y: 0, start: -1e9 };
 
-  function draw() {
-    const box = host.getBoundingClientRect();
-    if (Math.abs(box.width - width) < 40 && Math.abs(box.height - height) < 40) return;
+  function colours() {
+    const css = getComputedStyle(canvas);
+    const read = (name: string) => rgb(css.getPropertyValue(name));
+    gl!.uniform3fv(at.line, read("--contour"));
+    gl!.uniform3fv(at.hot, read("--accent"));
+    gl!.uniform3fv(at.low, read("--seen"));
+    gl!.uniform3fv(at.high, read("--accent"));
+    gl!.uniform1f(at.strength, Number(css.getPropertyValue("--terrain")) || 1);
+  }
+
+  function draw(now: number) {
+    const dt = Math.min(64, now - last) || 16;
+    last = now;
+    const k = 1 - Math.exp(-dt / 110);
+    pointer.x += (pointer.tx - pointer.x) * k;
+    pointer.y += (pointer.ty - pointer.y) * k;
+    pointer.lift += ((pointer.on ? 1 : 0.55) - pointer.lift) * (1 - Math.exp(-dt / 350));
+    gl!.uniform1f(at.time, still ? 4 : now / 1000);
+    gl!.uniform2f(at.pointer, pointer.x, pointer.y);
+    gl!.uniform1f(at.lift, pointer.lift);
+    gl!.uniform3f(at.ripple, ripple.x, ripple.y, (now - ripple.start) / 1000);
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+  }
+
+  function loop(now: number) {
+    frame = 0;
+    if (!seen || document.hidden) return;
+    draw(now);
+    frame = requestAnimationFrame(loop);
+  }
+  const run = () => {
+    if (!frame && !still) frame = requestAnimationFrame(loop);
+  };
+
+  function resize() {
+    const box = canvas.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const first = !width;
     width = box.width;
     height = box.height;
-    const w = width + margin * 2, h = height + margin * 2;
-    const cols = Math.ceil(w / CELL) + 1, rows = Math.ceil(h / CELL) + 1;
-    const field = new Float32Array(cols * rows);
-    for (let j = 0; j < rows; j++)
-      for (let i = 0; i < cols; i++)
-        field[j * cols + i] = noise((i * CELL) / 190, (j * CELL) / 190, 0.4) * 0.78 + noise((i * CELL) / 75, (j * CELL) / 75, 2.1) * 0.22;
-    const levels = Array.from({ length: LEVELS }, (_, l) => trace(field, cols, rows, 0.18 + ((l + 1) / (LEVELS + 1)) * 0.72));
-    paint(quiet, w, h, levels, false);
-    paint(bright, w, h, levels, true);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    gl!.viewport(0, 0, canvas.width, canvas.height);
+    gl!.uniform2f(at.size, width, height);
+    gl!.uniform1f(at.dpr, dpr);
+    if (first) Object.assign(pointer, { x: width * 0.72, y: height * 0.45, tx: width * 0.72, ty: height * 0.45 });
+    draw(performance.now());
   }
 
-  function place() {
-    const px = still ? 0 : (at.x / Math.max(width, 1) - 0.5) * -18;
-    const py = still ? 0 : (at.y / Math.max(height, 1) - 0.5) * -12;
-    plane.style.transform = `translate3d(${px}px, ${py}px, 0)`;
-    // The lens moves one way and its contents the other, so the bright lines stay registered with the quiet ones.
-    lens.style.transform = `translate3d(${at.x}px, ${at.y}px, 0)`;
-    inner.style.transform = `translate3d(${-at.x}px, ${-at.y}px, 0)`;
-  }
-
-  function step(now: number) {
-    // Same feel at 60 or 120 Hz.
-    const k = 1 - Math.exp(-(now - last) / 90);
-    last = now;
-    at.x += (to.x - at.x) * k;
-    at.y += (to.y - at.y) * k;
-    place();
-    frame = Math.abs(to.x - at.x) + Math.abs(to.y - at.y) > 0.3 ? requestAnimationFrame(step) : 0; // rest when still
-  }
-
+  const inside = (e: PointerEvent) => {
+    const box = canvas.getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top, in: e.clientY <= box.bottom && e.clientY >= box.top };
+  };
   const move = (e: PointerEvent) => {
-    const box = host.getBoundingClientRect();
-    to.x = e.clientX - box.left;
-    to.y = e.clientY - box.top;
-    host.classList.add("live");
-    if (!frame) {
-      last = performance.now();
-      frame = requestAnimationFrame(step);
-    }
+    const p = inside(e);
+    pointer.on = p.in;
+    if (p.in) Object.assign(pointer, { tx: p.x, ty: p.y });
+    run();
   };
-  const sizes = new ResizeObserver(() => {
-    clearTimeout(pending);
-    pending = window.setTimeout(draw, width ? 150 : 0);
+  const down = (e: PointerEvent) => {
+    const p = inside(e);
+    if (p.in) Object.assign(ripple, { x: p.x, y: p.y, start: performance.now() });
+    run();
+  };
+  const restyle = () => {
+    colours();
+    draw(performance.now());
+  };
+  const sizes = new ResizeObserver(resize);
+  const visible = new IntersectionObserver(([entry]) => {
+    seen = entry.isIntersecting;
+    run();
   });
-  const themed = new MutationObserver(() => {
-    width = 0;
-    draw();
-  });
+  const themed = new MutationObserver(restyle);
   const system = matchMedia("(prefers-color-scheme: dark)");
-  const recolour = () => {
-    width = 0;
-    draw();
-  };
 
-  draw();
-  at.x = to.x = width * 0.72;
-  at.y = to.y = height * 0.45;
-  place();
-  sizes.observe(host);
+  colours();
+  resize();
+  sizes.observe(canvas);
+  visible.observe(canvas);
   themed.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  system.addEventListener("change", recolour);
-  if (fine && !still) addEventListener("pointermove", move, { passive: true });
+  system.addEventListener("change", restyle);
+  document.addEventListener("visibilitychange", run);
+  if (!still) {
+    addEventListener("pointermove", move, { passive: true });
+    addEventListener("pointerdown", down, { passive: true });
+  }
+  run();
   return () => {
     cancelAnimationFrame(frame);
-    clearTimeout(pending);
     removeEventListener("pointermove", move);
-    system.removeEventListener("change", recolour);
+    removeEventListener("pointerdown", down);
+    document.removeEventListener("visibilitychange", run);
+    system.removeEventListener("change", restyle);
     sizes.disconnect();
+    visible.disconnect();
     themed.disconnect();
   };
 }

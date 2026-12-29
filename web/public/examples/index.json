@@ -1,23 +1,23 @@
 [
   {
-    "owner": "kunalm01",
-    "repo": "ballast",
-    "sha": "5fb23a8d9b0f25085c9b75c7b67db954eff0a5b6",
-    "file": "ballast.json",
-    "blurb": "Find the dead weight in your Docker images: what to cut, how many megabytes it saves, and the exact fix. Mostly Python, 47 code files."
+    "owner": "fastapi",
+    "repo": "full-stack-fastapi-template",
+    "sha": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
+    "file": "full-stack-fastapi-template.json",
+    "blurb": "A full web app: FastAPI and PostgreSQL behind a React front end. Good for the walkthrough."
   },
   {
-    "owner": "kunalm01",
-    "repo": "shushot",
-    "sha": "aec22c95b694782e8911c2ca2732eac1b24209da",
-    "file": "shushot.json",
-    "blurb": "Cover phone numbers, ID numbers, keys and faces in a screenshot before you share it. Nothing leaves your browser. Mostly JavaScript, 66 code files."
+    "owner": "pallets",
+    "repo": "flask",
+    "sha": "49943b5a94413a530761350f04e896f76e8d620e",
+    "file": "flask.json",
+    "blurb": "The Python web framework. See what everything else in it rests on."
   },
   {
-    "owner": "kunalm01",
-    "repo": "sync-async-api",
-    "sha": "c2c1bb6460d10b552a9ba189e81f49a71b64b7e4",
-    "file": "sync-async-api.json",
-    "blurb": "A FastAPI service that exposes the same deterministic work in two interaction styles, plus a load generator that compares them. Mostly Python, 9 code files, 5 HTTP routes."
+    "owner": "axios",
+    "repo": "axios",
+    "sha": "e9c14fc86c19d0ae803f6b4f0cb318e6c94b1787",
+    "file": "axios.json",
+    "blurb": "The HTTP client used all over JavaScript. A country with many territories."
   }
 ]

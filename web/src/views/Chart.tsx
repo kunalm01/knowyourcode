@@ -1,9 +1,9 @@
 // Decorative: what a result feels like, a route through the parts that matter.
 const STOPS = [
-  { x: 70, y: 318, name: "models.py", note: "33 files depend on it", delay: 0.5 },
-  { x: 232, y: 232, name: "rules.py", note: "hard to change", delay: 1.1 },
-  { x: 118, y: 128, name: "parser.py", note: "got it", delay: 1.7, done: true },
-  { x: 300, y: 62, name: "cli.py", note: "not explored", delay: 2.3 },
+  { x: 70, y: 318, name: "models.py", note: "everything rests on it", delay: 0.5 },
+  { x: 232, y: 232, name: "billing.py", note: "hard to change", delay: 1.1 },
+  { x: 118, y: 128, name: "auth.py", note: "got it", delay: 1.7, done: true },
+  { x: 300, y: 62, name: "api.ts", note: "not explored", delay: 2.3 },
 ];
 
 export function Chart() {

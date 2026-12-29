@@ -5,6 +5,8 @@ import { parseRepoUrl } from "../github";
 import { resultHref } from "../router";
 import { CostButton, Failure, Loading, useAsync } from "../ui";
 import { Terrain } from "./Terrain";
+import { Compass } from "./Compass";
+import { ExampleCard } from "./ExampleCard";
 import { Chart } from "./Chart";
 
 export function Start() {
@@ -40,8 +42,9 @@ export function Start() {
         <Terrain />
         <div className="hero-inner">
           <Chart />
+          <Compass />
           <h1>
-            AI wrote it. <em>Do you know it?</em>
+            AI wrote it. <em>Do you know it?<svg className="underline" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 14 C60 4 120 18 180 9 S270 6 296 11" /></svg></em>
           </h1>
           <p className="lede">Paste a public GitHub link. Get the few parts that matter, what breaks them, and where they are.</p>
           <form onSubmit={submit} className="urlbox" noValidate>
@@ -61,24 +64,18 @@ export function Start() {
       <div className="below">
         <h2>How you get to know it</h2>
         <ol className="how">
-          <li><strong>Follow the trail</strong><span>A handful of must-know parts, in order, each with the exact lines.</span></li>
-          <li><strong>Explore the country</strong><span>Folders are territories, files are towns. Pull a block and see what shakes.</span></li>
-          <li><strong>Mind the hazards</strong><span>Weak spots, with a ready prompt to fix them.</span></li>
-          <li><strong>Test yourself, if you like</strong><span>Three questions on any part. Never forced, never scored.</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26C6 16 26 16 26 6M6 26h.1M26 6h.1" /></svg><strong>Follow the trail</strong><span>A handful of must-know parts, in order, each with the exact lines.</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3zM12 5v19M20 8v19" /></svg><strong>Explore the country</strong><span>Folders are territories, files are towns. Pull a block and see what shakes.</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5l12 21H4zM16 13v6M16 23h.1" /></svg><strong>Mind the hazards</strong><span>Weak spots, with a ready prompt to fix them.</span></li>
+          <li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 12c0-7 10-7 10 0 0 4-5 4-5 8M16 26h.1" /></svg><strong>Test yourself, if you like</strong><span>Three questions on any part. Never forced, never scored.</span></li>
         </ol>
         {!!examples.data?.length && (
           <>
             <h2>Or explore an example</h2>
             <ul className="examples">
-              {examples.data.map((x) => (
-                <li key={x.sha + x.repo}>
-                  <a className="item" href={resultHref(x)}>
-                    <strong>{x.owner}/{x.repo}</strong>
-                    <span>{x.blurb}</span>
-                  </a>
-                </li>
-              ))}
+              {examples.data.map((x) => <ExampleCard key={x.sha + x.repo} example={x} />)}
             </ul>
+            <p className="fine">Examples are public open-source projects. These notes are unofficial.</p>
           </>
         )}
       </div>
