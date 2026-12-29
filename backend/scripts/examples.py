@@ -1,0 +1,28 @@
+"""Pre-build example results for the front end: python scripts/examples.py owner/repo ..."""
+import datetime
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from app import PIPELINE_VERSION, github  # noqa: E402
+from app.analyze import analyse  # noqa: E402
+
+OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "examples"
+OUT.mkdir(parents=True, exist_ok=True)
+index = []
+for slug in sys.argv[1:]:
+    owner, name = slug.split("/")
+    info = github.repo_info(owner, name)
+    sha = github.head_sha(info["owner"], info["name"], info["default_branch"])
+    files, secret_files = github.read_archive(github.download(info["owner"], info["name"], sha))
+    result = analyse(files, secret_files)
+    result["repo"] = {"owner": info["owner"], "name": info["name"], "sha": sha, "default_branch": info["default_branch"],
+                      "url": f"https://github.com/{info['owner']}/{info['name']}"}
+    result["created_at"] = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+    result["pipeline_version"] = PIPELINE_VERSION
+    result["ai"]["notice"] = "Example built without AI: these notes come from the parser."
+    (OUT / f"{name}.json").write_text(json.dumps(result, separators=(",", ":")))
+    index.append({"owner": info["owner"], "repo": info["name"], "sha": sha, "file": f"{name}.json", "blurb": result["summary"]["text"][:140]})
+    print(slug, len(result["cards"]), "cards")
+(OUT / "index.json").write_text(json.dumps(index, indent=2) + "\n")
