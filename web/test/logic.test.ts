@@ -243,3 +243,12 @@ describe("tour and poster", () => {
     expect(svg).not.toContain("<script>");
   });
 });
+
+describe("atlas labels", () => {
+  it("names every must-know place", () => {
+    const data = result as unknown as Result;
+    const must = new Set(data.cards.flatMap((c) => c.paths));
+    const svg = poster(chart(data), new Set(), must, "x");
+    for (const path of must) expect(svg).toContain(`>${path.split("/").at(-1)}</text>`);
+  });
+});

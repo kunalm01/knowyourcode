@@ -27,6 +27,10 @@ export function MapView({ result, repo, componentId, file }: Props) {
   const stops = useMemo(() => tour(result, country.capital), [result, country]);
   const stop = stopAt === undefined ? undefined : stops[stopAt];
   const board = useRef<HTMLDivElement>(null);
+  // After the tour layout is in place, so the map lands just under the header.
+  useEffect(() => {
+    if (stopAt === 0) board.current?.scrollIntoView?.({ block: "start", behavior: "instant" });
+  }, [stopAt]);
   const selected = result.map.components.find((c) => c.id === componentId);
   const scores = new Map(result.files.map((f) => [f.path, f]));
   const files = selected ? [...selected.files].sort((a, b) => (scores.get(b)?.score ?? 0) - (scores.get(a)?.score ?? 0)) : [];
@@ -89,7 +93,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
       </p>
       <div className="row">
         {stop === undefined ? (
-          <button className="primary" disabled={!stops.length} onClick={() => { setStopAt(0); board.current?.scrollIntoView?.({ block: "start" }); }}>
+          <button className="primary" disabled={!stops.length} onClick={() => setStopAt(0)}>
             ▶ Take the guided tour ({stops.length} stops)
           </button>
         ) : (
