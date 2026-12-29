@@ -1,4 +1,19 @@
 /* "The atlas": your codebase as unmapped country. Chart paper by day, night chart after dark. */
+@property --paper { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sheet { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sheet-2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --accent-ink { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --seen { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --seen-wash { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --mark { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --warn { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --bad { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --contour { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --grid { syntax: "<color>"; inherits: true; initial-value: transparent; }
 :root {
   --paper: #f2eddf; --sheet: #fbf8ef; --sheet-2: #ece5d2; --ink: #14213d; --muted: #57607a; --line: #cfc5a8;
   --accent: #c8451f; --accent-ink: #fff8ef; --seen: #12705f; --seen-wash: #d5ebe2; --mark: #ffe3a3;
@@ -355,9 +370,6 @@ h2, h3, .code, section { scroll-margin-top: 5rem; }
   ::view-transition-group(*) { animation-duration: .42s; animation-timing-function: var(--ease); }
   ::view-transition-old(root) { animation: fade-out .18s var(--ease) both; }
   ::view-transition-new(root) { animation: fade-in .36s var(--ease) both; }
-  /* day and night spread out from the button */
-  :root[data-transition="theme"]::view-transition-old(root) { animation: none; }
-  :root[data-transition="theme"]::view-transition-new(root) { animation: spread .6s var(--ease); }
 
   details::details-content { block-size: 0; overflow: clip; transition: block-size .35s var(--ease), content-visibility .35s allow-discrete; }
   details[open]::details-content { block-size: auto; }
@@ -374,7 +386,6 @@ h2, h3, .code, section { scroll-margin-top: 5rem; }
 @keyframes shimmer { to { background-position: -300% 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; translate: 0 10px; } }
-@keyframes spread { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150vmax at var(--x) var(--y)); } }
 @keyframes reveal { from { opacity: .15; translate: 0 26px; scale: .97; } }
 @keyframes grow { from { scale: 0 1; } }
 
@@ -410,7 +421,7 @@ p code, li code { background: var(--sheet-2); border-radius: 5px; padding: 0 .25
 .compass path { fill: var(--sheet-2); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
 .compass .north { fill: var(--accent); }
 .compass .pin { fill: var(--ink); }
-.needle { transition: transform .5s var(--spring); }
+.needle { transition: transform .35s cubic-bezier(.25, .6, .3, 1); will-change: transform; }
 @media (max-width: 980px) { .compass { display: none; } }
 .how li { border-top: 3px solid var(--ink); }
 .how li:nth-child(2) { border-top-color: var(--seen); }
@@ -444,3 +455,9 @@ p code, li code { background: var(--sheet-2); border-radius: 5px; padding: 0 .25
 }
 @keyframes write { from { stroke-dashoffset: 1; } }
 .repo-head .notice { border-radius: 0 12px 12px 0; }
+
+/* ---------- day and night: every colour glides to its new value together ---------- */
+:root.theming { transition: --paper .65s cubic-bezier(.45, .05, .35, 1), --sheet .65s cubic-bezier(.45, .05, .35, 1), --sheet-2 .65s cubic-bezier(.45, .05, .35, 1), --ink .65s cubic-bezier(.45, .05, .35, 1), --muted .65s cubic-bezier(.45, .05, .35, 1), --line .65s cubic-bezier(.45, .05, .35, 1), --accent .65s cubic-bezier(.45, .05, .35, 1), --accent-ink .65s cubic-bezier(.45, .05, .35, 1), --seen .65s cubic-bezier(.45, .05, .35, 1), --seen-wash .65s cubic-bezier(.45, .05, .35, 1), --mark .65s cubic-bezier(.45, .05, .35, 1), --warn .65s cubic-bezier(.45, .05, .35, 1), --bad .65s cubic-bezier(.45, .05, .35, 1), --contour .65s cubic-bezier(.45, .05, .35, 1), --grid .65s cubic-bezier(.45, .05, .35, 1); }
+/* nothing else may add its own delay on top, or parts would lag behind */
+.theming *, .theming *::before, .theming *::after { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root.theming { transition: none; } }

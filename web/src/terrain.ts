@@ -1,5 +1,5 @@
 // The living map behind the pages. A small shader draws contour lines for every pixel on the graphics card,
-// so they can flow, bend around the pointer and ripple on a click while staying smooth.
+// so they can flow and swell gently under the pointer while staying smooth.
 
 /** Value noise, also used to draw coastlines on the country map. */
 const hash = (x: number, y: number, z: number) => {
@@ -32,53 +32,54 @@ precision highp float;
 uniform vec2 size;       // CSS pixels
 uniform float dpr, time, lift, strength;
 uniform vec2 pointer;    // CSS pixels from the top left
-uniform vec3 ripple;     // x, y, seconds since the click
 uniform vec3 line, hot, low, high;
 out vec4 colour;
 
 float rnd(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float value(vec2 p) {
   vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(rnd(i), rnd(i + vec2(1, 0)), f.x), mix(rnd(i + vec2(0, 1)), rnd(i + vec2(1, 1)), f.x), f.y);
 }
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, size.y * dpr - gl_FragCoord.y) / dpr;
   vec2 d = p - pointer;
-  float near = exp(-dot(d, d) / 24000.0);
-  // the pointer raises a hill, and the land is dragged towards it
-  vec2 q = (p - d * near * 0.35 * lift) / 230.0;
-  float h = value(q + vec2(time * 0.035, time * 0.012)) * 0.62
-          + value(q * 2.3 - vec2(time * 0.05, -time * 0.03)) * 0.26
-          + value(q * 5.1 + time * 0.04) * 0.12;
-  h += near * 0.42 * lift;
-  // a ring spreading from a click
-  float r = distance(p, ripple.xy), front = ripple.z * 520.0;
-  float wave = exp(-pow((r - front) / 46.0, 2.0)) * exp(-ripple.z * 1.4);
-  h += wave * 0.14;
+  float near = exp(-dot(d, d) / 52000.0);
+  // the pointer raises a broad, soft hill, so the lines ease around it
+  vec2 q = (p - d * near * 0.16 * lift) / 250.0;
+  float h = value(q + vec2(time * 0.022, time * 0.008)) * 0.68
+          + value(q * 2.1 - vec2(time * 0.028, -time * 0.018)) * 0.26
+          + value(q * 4.2 + time * 0.02) * 0.06;
+  h += near * 0.26 * lift;
 
-  float v = h * 15.0;
+  float v = h * 14.0;
   float width = max(fwidth(v), 1e-4);
-  float thin = 1.0 - smoothstep(0.0, 1.35, abs(fract(v - 0.5) - 0.5) / width);
-  float major = 1.0 - smoothstep(0.0, 2.1, abs(fract(v / 5.0 - 0.5) - 0.5) * 5.0 / width);
+  float thin = 1.0 - smoothstep(0.0, 1.6 * dpr, abs(fract(v - 0.5) - 0.5) / width);
+  float major = 1.0 - smoothstep(0.0, 2.4 * dpr, abs(fract(v / 5.0 - 0.5) - 0.5) * 5.0 / width);
 
   float height = clamp((h - 0.25) * 1.6, 0.0, 1.0);
-  vec3 tint = mix(low, high, height);                      // bands of altitude
-  float band = floor(v) / 15.0;
-  float wash = (0.05 + 0.20 * band * band) * strength;
-  float glow = clamp(near * lift * 1.25 + wave, 0.0, 1.0);
-  vec3 stroke = mix(line, hot, clamp(glow * 1.3 + smoothstep(0.66, 0.9, h), 0.0, 1.0));
-  float ink = max(thin * 0.34, major * 0.62) * strength + thin * glow * 0.7;
-  ink = clamp(ink, 0.0, 1.0);
+  vec3 tint = mix(low, high, height);                      // altitude, shaded continuously
+  float wash = (0.04 + 0.20 * height * height) * strength;
+  float glow = near * lift;
+  vec3 stroke = mix(line, hot, clamp(glow * 1.1 + smoothstep(0.55, 0.95, h), 0.0, 1.0));
+  float ink = clamp(max(thin * 0.34, major * 0.62) * strength + thin * glow * 0.45, 0.0, 1.0);
   float alpha = ink + wash * (1.0 - ink);
   colour = vec4((stroke * ink + tint * wash * (1.0 - ink)), alpha);  // premultiplied
 }`;
 
-const rgb = (hex: string): [number, number, number] => {
-  const n = parseInt(hex.trim().replace("#", ""), 16);
-  return Number.isNaN(n) ? [0.5, 0.5, 0.5] : [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-};
+/** Reads "#rrggbb" or "rgb(r, g, b)", which is what a colour that is mid-fade reports. */
+export function rgb(value: string): [number, number, number] {
+  const text = value.trim();
+  if (text.startsWith("#")) {
+    const n = parseInt(text.slice(1), 16);
+    return Number.isNaN(n) ? [0.5, 0.5, 0.5] : [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  const parts = text.match(/[\d.]+/g)?.map(Number);
+  if (!parts || parts.length < 3) return [0.5, 0.5, 0.5];
+  const unit = text.startsWith("color(") ? 1 : 255;
+  return [parts[0] / unit, parts[1] / unit, parts[2] / unit];
+}
 
 export function startTerrain(canvas: HTMLCanvasElement): () => void {
   const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true });
@@ -96,13 +97,12 @@ export function startTerrain(canvas: HTMLCanvasElement): () => void {
   const u = (name: string) => gl.getUniformLocation(program, name);
   const at = {
     size: u("size"), dpr: u("dpr"), time: u("time"), lift: u("lift"), strength: u("strength"),
-    pointer: u("pointer"), ripple: u("ripple"), line: u("line"), hot: u("hot"), low: u("low"), high: u("high"),
+    pointer: u("pointer"), line: u("line"), hot: u("hot"), low: u("low"), high: u("high"),
   };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const dpr = Math.min(devicePixelRatio || 1, 1.5); // sharp enough, and half the work of full retina
-  let width = 0, height = 0, frame = 0, last = 0, seen = true;
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0, lift: 0, on: false };
-  const ripple = { x: 0, y: 0, start: -1e9 };
+  let dpr = Math.min(devicePixelRatio || 1, 2); // full sharpness, stepped down only if frames run long
+  let width = 0, height = 0, frame = 0, last = 0, seen = true, slow = 0, fading = 0;
+  const pointer = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, lift: 0, on: false };
 
   function colours() {
     const css = getComputedStyle(canvas);
@@ -115,22 +115,32 @@ export function startTerrain(canvas: HTMLCanvasElement): () => void {
   }
 
   function draw(now: number) {
-    const dt = Math.min(64, now - last) || 16;
+    const dt = Math.min(0.05, Math.max(0, now - last) / 1000) || 1 / 60;
     last = now;
-    const k = 1 - Math.exp(-dt / 110);
-    pointer.x += (pointer.tx - pointer.x) * k;
-    pointer.y += (pointer.ty - pointer.y) * k;
-    pointer.lift += ((pointer.on ? 1 : 0.55) - pointer.lift) * (1 - Math.exp(-dt / 350));
+    // a critically damped spring: starts and stops gently, never overshoots
+    const w = 7;
+    pointer.vx += (w * w * (pointer.tx - pointer.x) - 2 * w * pointer.vx) * dt;
+    pointer.vy += (w * w * (pointer.ty - pointer.y) - 2 * w * pointer.vy) * dt;
+    pointer.x += pointer.vx * dt;
+    pointer.y += pointer.vy * dt;
+    pointer.lift += ((pointer.on ? 1 : 0.5) - pointer.lift) * (1 - Math.exp(-dt / 0.6));
+    if (now < fading) colours(); // follow a day/night fade frame by frame
     gl!.uniform1f(at.time, still ? 4 : now / 1000);
     gl!.uniform2f(at.pointer, pointer.x, pointer.y);
     gl!.uniform1f(at.lift, pointer.lift);
-    gl!.uniform3f(at.ripple, ripple.x, ripple.y, (now - ripple.start) / 1000);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
   }
 
   function loop(now: number) {
     frame = 0;
     if (!seen || document.hidden) return;
+    // A machine that keeps missing frames gets fewer pixels rather than stutter.
+    slow = now - last > 24 && now - last < 200 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow > 40 && dpr > 1) {
+      dpr = Math.max(1, dpr - 0.5);
+      slow = 0;
+      resize();
+    }
     draw(now);
     frame = requestAnimationFrame(loop);
   }
@@ -153,22 +163,14 @@ export function startTerrain(canvas: HTMLCanvasElement): () => void {
     draw(performance.now());
   }
 
-  const inside = (e: PointerEvent) => {
-    const box = canvas.getBoundingClientRect();
-    return { x: e.clientX - box.left, y: e.clientY - box.top, in: e.clientY <= box.bottom && e.clientY >= box.top };
-  };
   const move = (e: PointerEvent) => {
-    const p = inside(e);
-    pointer.on = p.in;
-    if (p.in) Object.assign(pointer, { tx: p.x, ty: p.y });
-    run();
-  };
-  const down = (e: PointerEvent) => {
-    const p = inside(e);
-    if (p.in) Object.assign(ripple, { x: p.x, y: p.y, start: performance.now() });
+    const box = canvas.getBoundingClientRect();
+    pointer.on = e.clientY >= box.top && e.clientY <= box.bottom;
+    if (pointer.on) Object.assign(pointer, { tx: e.clientX - box.left, ty: e.clientY - box.top });
     run();
   };
   const restyle = () => {
+    fading = performance.now() + 900;
     colours();
     draw(performance.now());
   };
@@ -189,13 +191,11 @@ export function startTerrain(canvas: HTMLCanvasElement): () => void {
   document.addEventListener("visibilitychange", run);
   if (!still) {
     addEventListener("pointermove", move, { passive: true });
-    addEventListener("pointerdown", down, { passive: true });
   }
   run();
   return () => {
     cancelAnimationFrame(frame);
     removeEventListener("pointermove", move);
-    removeEventListener("pointerdown", down);
     document.removeEventListener("visibilitychange", run);
     system.removeEventListener("change", restyle);
     sizes.disconnect();

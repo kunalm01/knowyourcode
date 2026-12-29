@@ -7,6 +7,8 @@ export function currentTheme(): Theme {
   return typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+let fadeDone = 0;
+
 export function loadTheme(): void {
   try {
     const saved = localStorage.getItem("kyc:theme");
@@ -18,7 +20,13 @@ export function loadTheme(): void {
 
 export function toggleTheme(): Theme {
   const next: Theme = currentTheme() === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
+  // While this class is on, the colour variables themselves transition (see styles.css).
+  const root = document.documentElement;
+  root.classList.add("theming");
+  clearTimeout(fadeDone);
+  fadeDone = window.setTimeout(() => root.classList.remove("theming"), 800);
+  void root.offsetWidth; // start the transition from the current colours
+  root.dataset.theme = next;
   try {
     localStorage.setItem("kyc:theme", next);
   } catch {

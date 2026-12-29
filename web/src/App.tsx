@@ -4,7 +4,6 @@ import { getCooldown } from "./api";
 import { startCooldown } from "./cooldown";
 import { useRoute } from "./router";
 import { currentTheme, toggleTheme } from "./theme";
-import { transition } from "./motion";
 import { Progress } from "./views/Progress";
 import { ResultView } from "./views/Result";
 import { Settings } from "./views/Settings";
@@ -65,12 +64,7 @@ export function App() {
           <span>know<b>your</b>code</span>
         </a>
         <span className="row">
-          <button className="icon" onClick={(e) => {
-              const box = e.currentTarget.getBoundingClientRect();
-              document.documentElement.style.setProperty("--x", `${box.left + box.width / 2}px`);
-              document.documentElement.style.setProperty("--y", `${box.top + box.height / 2}px`);
-              transition(() => setTheme(toggleTheme()), "theme");
-            }} aria-label={theme === "dark" ? "Switch to day chart" : "Switch to night chart"}>
+          <button className="icon" onClick={() => setTheme(toggleTheme())} aria-label={theme === "dark" ? "Switch to day chart" : "Switch to night chart"}>
             {theme === "dark" ? "☀" : "☾"}
           </button>
           <button onClick={() => setSettings(true)} aria-haspopup="dialog">

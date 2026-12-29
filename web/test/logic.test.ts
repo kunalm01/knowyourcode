@@ -10,6 +10,7 @@ import { press, remaining } from "../src/cooldown";
 import { isSafePath, parseRepoUrl, rawUrl } from "../src/github";
 import { chart, pack } from "../src/country";
 import { strata } from "../src/strata";
+import { rgb } from "../src/terrain";
 import { tour } from "../src/tour";
 import { poster } from "../src/poster";
 import { gotIt, setGotIt } from "../src/store";
@@ -260,5 +261,13 @@ describe("country counts", () => {
     for (const card of data.cards) for (const path of card.paths) expect(towns.has(path)).toBe(true);
     const twin = { ...data, map: { ...data.map, components: [{ id: "1", label: "a/hooks", files: [] }, { id: "2", label: "b/hooks", files: [] }] } };
     expect(chart(twin as Result).territories.map((t) => t.name)).toEqual(["a/hooks", "b/hooks"]);
+  });
+});
+
+describe("terrain colours", () => {
+  it("reads both forms a colour can arrive in", () => {
+    expect(rgb("#ff0000")).toEqual([1, 0, 0]);
+    expect(rgb("rgb(0, 255, 0)")).toEqual([0, 1, 0]);
+    expect(rgb("color(srgb 0 0 1)")).toEqual([0, 0, 1]);
   });
 });
