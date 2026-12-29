@@ -61,7 +61,10 @@ class Jobs:
         while True:
             time.sleep(10)
             for job in list(self.mine):
-                self.db.run("UPDATE jobs SET heartbeat=? WHERE id=?", time.time(), job)
+                try:
+                    self.db.run("UPDATE jobs SET heartbeat=? WHERE id=?", time.time(), job)
+                except Exception:
+                    log.exception("heartbeat failed")
 
     def _step(self, job: str, step: str, counts: dict):
         self.db.run("UPDATE jobs SET status='running', step=?, counts=?, heartbeat=? WHERE id=?", step, json.dumps(counts), time.time(), job)
@@ -70,6 +73,14 @@ class Jobs:
         while True:
             job = self.queue.get()
             try:
+                self._finish(job)
+            except Exception:  # e.g. the database is down; the stale check will mark the job
+                log.exception("could not record the outcome")
+            finally:
+                self.mine.discard(job)
+
+    def _finish(self, job: str):
+            try:
                 self._run(job)
                 self.db.run("UPDATE jobs SET status='done', step='done' WHERE id=?", job)
             except github.RepoError as error:
@@ -77,8 +88,6 @@ class Jobs:
             except Exception:
                 log.exception("analysis failed")
                 self.db.run("UPDATE jobs SET status='failed', error='The analysis failed. This repository may use something unsupported.' WHERE id=?", job)
-            finally:
-                self.mine.discard(job)
 
     def _run(self, job: str):
         owner, name, sha, branch = self.db.run("SELECT owner, name, sha, branch FROM jobs WHERE id=?", job)[0]
@@ -95,7 +104,7 @@ class Jobs:
             churn = github.churn(owner, name, sha)
         except github.RepoError:
             churn = {}
-        result = analyse(files, secret_files, churn)
+        result = analyse(files, secret_files, churn, check=check_time)
         check_time()
         self._step(job, "rank", {"files": len(files), "cards": len(result["cards"])})
         result["repo"] = {"owner": owner, "name": name, "sha": sha, "default_branch": branch, "url": f"https://github.com/{owner}/{name}"}

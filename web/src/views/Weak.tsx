@@ -17,6 +17,13 @@ export function Weak({ result, repo }: { result: Result; repo: RepoRef }) {
   if (!result.findings.length) return <p>No weak spots found by the checks we run. That is not proof there are none.</p>;
   return (
     <>
+      <div className="tally">
+        {(["high", "medium", "low"] as const).map((level) => (
+          <div key={level} className={level}>
+            <b>{result.findings.filter((f) => f.severity === level).length}</b> {level} risk
+          </div>
+        ))}
+      </div>
       <FixActions findings={result.findings} repo={repo} all />
       {GROUPS.map(([type, title]) => {
         const list = result.findings.filter((f) => f.type === type).sort((a, b) => RANK[a.severity] - RANK[b.severity]);

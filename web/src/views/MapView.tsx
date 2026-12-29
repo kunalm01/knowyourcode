@@ -31,7 +31,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
       style: { width: NODE_W },
       data: {
         label: (
-          <button className="node" aria-pressed={c.id === componentId} title={c.label}>
+          <button className={`node ${done === 0 ? "fog" : done === c.files.length ? "done" : ""}`} aria-pressed={c.id === componentId} title={c.label}>
             <strong>{c.label}</strong>
             <span>{c.files.length} {c.files.length === 1 ? "file" : "files"}{done ? ` · ✓ ${done}` : ""}</span>
           </button>
@@ -58,7 +58,8 @@ export function MapView({ result, repo, componentId, file }: Props) {
 
   return (
     <>
-      <p className="muted">Arrows mean “imports”. Pick a box to see its files.</p>
+      <p className="muted">Arrows mean “imports”. Pick a region to see its files.</p>
+      <p className="legend"><span className="fog">not explored yet</span><span>partly</span><span className="done">you know it</span></p>
       <div className="map">
         <ReactFlow
           key={narrow ? "n" : "w"}

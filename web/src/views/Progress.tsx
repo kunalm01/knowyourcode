@@ -33,8 +33,9 @@ export function Progress({ id }: { id: string }) {
   const at = job?.step === "done" ? STEPS.length : STEPS.findIndex(([s]) => s === job?.step);
 
   return (
-    <section>
-      <h1>Reading the repository</h1>
+    <section className="survey">
+      <h1>Surveying your code</h1>
+      {!failed && <div className="radar" aria-hidden="true" />}
       {failed ? (
         <Failure message={failed} onRetry={job?.status === "failed" ? undefined : () => setAttempt(attempt + 1)}>
           <a href="#/">Start again</a>

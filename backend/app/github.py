@@ -95,6 +95,9 @@ def safe_name(member_name: str) -> str | None:
     """Path inside the repo, without the archive's top folder; None if unsafe."""
     if member_name.startswith("/") or "\\" in member_name or not member_name.isprintable():
         return None
+    # Paths end up in prompts people paste into coding agents, so no spaces or shell characters.
+    if re.search(r"""[\s"'`;|&<>]""", member_name.split("/", 1)[-1]):
+        return None
     parts = member_name.split("/")[1:]
     if not parts or any(p in ("", ".", "..") for p in parts):
         return None

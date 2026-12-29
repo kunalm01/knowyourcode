@@ -15,6 +15,7 @@ export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   return {
     base: "./",
+    build: { assetsInlineLimit: 0 }, // fonts stay files, so the CSP needs no data: exception
     plugins: [react(), cspMeta(env.VITE_API_URL || "http://127.0.0.1:8000", command === "build")],
   };
 });

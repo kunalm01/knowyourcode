@@ -26,6 +26,10 @@ A coding agent can use the results too: see [mcp/README.md](mcp/README.md).
 2. **API:** on Render, create a Blueprint from this repo (`render.yaml`) and set `DATABASE_URL`, `GEMINI_API_KEY`, `GITHUB_TOKEN` and `ALLOWED_ORIGINS` (the front end's address).
 3. **Web:** on Cloudflare Pages, root `web`, build command `npm run build`, output `dist`, variable `VITE_API_URL` = the Render address.
 
+**After deploying, check the visitor address.** Rate limits use the last `X-Forwarded-For` entry (`TRUSTED_PROXY_HOPS=1`). Open the site from two different networks; if one is told to wait because of the other, raise the number.
+
+Host the web app on its own address (such as `*.pages.dev`), not a shared `github.io` origin, so a remembered key cannot be read by other sites of yours.
+
 ## Tests
 
 ```bash

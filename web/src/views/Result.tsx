@@ -59,6 +59,7 @@ export function ResultBody({ result, rest }: { result: Result; rest: string[] })
           </a>
         ))}
       </nav>
+      <div className="view" key={tab + (arg ?? "")}>
       {tab === "card" ? (
         <CardDetail key={arg} result={result} repo={ref} id={arg} />
       ) : tab === "map" ? (
@@ -70,6 +71,7 @@ export function ResultBody({ result, rest }: { result: Result; rest: string[] })
       ) : (
         <Overview result={result} repo={ref} />
       )}
+      </div>
     </>
   );
 }

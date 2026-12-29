@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/fraunces": "^6.0.2",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "@xyflow/react": "^13.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -3,6 +3,7 @@ import { useKey } from "./ai/key";
 import { getCooldown } from "./api";
 import { startCooldown } from "./cooldown";
 import { useRoute } from "./router";
+import { currentTheme, toggleTheme } from "./theme";
 import { Progress } from "./views/Progress";
 import { ResultView } from "./views/Result";
 import { Settings } from "./views/Settings";
@@ -28,6 +29,7 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const key = useKey();
   const online = useOnline();
+  const [theme, setTheme] = useState(currentTheme);
   const [page, a, b, c, ...rest] = route;
 
   useEffect(() => {
@@ -44,16 +46,22 @@ export function App() {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>
         Skip to content
       </a>
-      <header>
+      <header className="masthead">
         <a className="brand" href="#/">
-          know<b>your</b>code
+          <img src="./favicon.svg" alt="" width="26" height="26" />
+          <span>know<b>your</b>code</span>
         </a>
-        <button onClick={() => setSettings(true)} aria-haspopup="dialog">
-          {key ? "AI key ●" : "AI key"}
-        </button>
+        <span className="row">
+          <button className="icon" onClick={() => setTheme(toggleTheme())} aria-label={theme === "dark" ? "Switch to day chart" : "Switch to night chart"}>
+            {theme === "dark" ? "☀" : "☾"}
+          </button>
+          <button onClick={() => setSettings(true)} aria-haspopup="dialog">
+            {key ? "AI key ●" : "AI key"}
+          </button>
+        </span>
       </header>
       {!online && <p className="offline" role="status">You are offline. Anything already loaded still works.</p>}
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} className={page ? undefined : "wide"}>
         {page === "job" && a ? (
           <Progress key={a} id={a} />
         ) : page === "r" && c ? (

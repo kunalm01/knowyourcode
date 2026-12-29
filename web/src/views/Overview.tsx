@@ -35,21 +35,29 @@ export function Overview({ result, repo }: { result: Result; repo: RepoRef }) {
           </dd>
         </div>
       </dl>
-      <h2>
-        Must know <span className="muted">{known}/{cards.length} got</span>
-      </h2>
+      <div className="progressline">
+        <h2>
+          Must know <span className="muted">{known}/{cards.length} got</span>
+        </h2>
+        <span className="meter" aria-hidden="true">
+          {cards.map((c) => <i key={c.id} className={got.has(`${c.id}:${c.hash}`) ? "on" : ""} />)}
+        </span>
+      </div>
       {!cards.length && <p>No cards: the parser found no supported source files to rank.</p>}
       <ol className="cards">
-        {cards.map((card, i) => (
-          <li key={card.id}>
-            <a className={got.has(`${card.id}:${card.hash}`) ? "item got" : "item"} href={resultHref(repo, "card", card.id)}>
-              <span className="rank" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-              <strong>{card.title}</strong>
-              <span>{card.reasons.join(" · ")}</span>
-              {got.has(`${card.id}:${card.hash}`) && <span className="tag ok">✓ got it</span>}
-            </a>
-          </li>
-        ))}
+        {cards.map((card, i) => {
+          const done = got.has(`${card.id}:${card.hash}`);
+          return (
+            <li key={card.id} className={done ? "got" : ""} style={{ "--i": i } as React.CSSProperties}>
+              <span className="pin" aria-hidden="true"><span>{i + 1}</span></span>
+              <a className="item" href={resultHref(repo, "card", card.id)}>
+                <strong>{card.title}</strong>
+                <span>{card.reasons.join(" · ")}</span>
+                {done && <span className="tag ok">✓ got it</span>}
+              </a>
+            </li>
+          );
+        })}
       </ol>
     </>
   );

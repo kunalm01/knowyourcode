@@ -6,10 +6,33 @@ import re
 _JS_EXT = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 
 
+def _strip_comments(text: str) -> str:
+    """One pass, so hostile input cannot make it slow. Keeps strings intact."""
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i : j + 1])
+            i = j + 1
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def _jsonc(text: str) -> dict:
     if len(text) > 50_000:  # the comment stripper is slow on huge hostile files
         return {}
-    out = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or "", text, flags=re.S)
+    out = _strip_comments(text)
     try:
         value = json.loads(re.sub(r",(\s*[}\]])", r"\1", out))
     except (ValueError, RecursionError):

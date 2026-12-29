@@ -12,7 +12,7 @@ _PATTERNS = [
 ]
 _PLACEHOLDER = re.compile(r"(?i)(example|change.?me|placeholder|your[_-]|dummy|test|fake|sample|xxx|\*\*\*|\$\{|<|process\.env|os\.environ)")
 MAX_LINE = 500
-_LONG = re.compile(r"[A-Za-z0-9+/_\-]{32,}={0,2}")
+_LONG = re.compile(r"[A-Za-z0-9+/_\-]{20,}={0,2}")
 
 SECRET_FILE = re.compile(r"(?i)(^|/)(\.env(\..+)?|.*\.(pem|key|p12|pfx|keystore)|id_rsa|id_ed25519|credentials(\.json)?|secrets?\.(json|ya?ml|toml))$")
 ENV_TEMPLATE = re.compile(r"(?i)\.env\.(example|sample|template|dist)$")
@@ -34,9 +34,27 @@ def _entropy(s: str) -> float:
     return -sum(n / len(s) * math.log2(n / len(s)) for n in (s.count(c) for c in set(s)))
 
 
+_KNOWN = re.compile(
+    r"\b(?:sk|rk|pk)[-_](?:live|test|proj|ant)?[-_]?[A-Za-z0-9_-]{12,}|\bgh[pousr]_[A-Za-z0-9]{16,}|\bgithub_pat_[A-Za-z0-9_]{20,}"
+    r"|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bgsk_[A-Za-z0-9]{20,}"
+    r"|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|-----(?:BEGIN|END) [A-Z ]*PRIVATE KEY-----")
+
+
+def _looks_random(s: str) -> bool:
+    # Long identifiers score fairly high too, so also require digits mixed into the letters.
+    if not (re.search(r"[0-9]", s) and re.search(r"[A-Za-z]", s)):
+        return False
+    return _entropy(s) > (3.0 if re.fullmatch(r"[0-9a-fA-F]+", s) else 3.8)
+
+
 def redact(line: str) -> str:
     line = line[:MAX_LINE]
-    for _, pattern in _PATTERNS:
-        if pattern.search(line):
-            return "[line removed: possible secret]"
-    return _LONG.sub(lambda m: "[redacted]" if _entropy(m.group(0)) > 4.0 else m.group(0), line)
+    if any(pattern.search(line) for _, pattern in _PATTERNS):
+        return "[line removed: possible secret]"
+    line = _KNOWN.sub("[redacted]", line)
+    return _LONG.sub(lambda m: "[redacted]" if _looks_random(m.group(0)) else m.group(0), line)
+
+
+def redact_text(text: str) -> str:
+    """For free text such as READMEs and docstrings, which can end up on the page."""
+    return "\n".join(redact(line) for line in text.split("\n"))

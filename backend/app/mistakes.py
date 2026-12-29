@@ -50,7 +50,7 @@ def _python(n):
             first = args.named_children[0]
             built = (first.type == "string" and any(c.type == "interpolation" for c in first.named_children)) or first.type == "binary_operator" \
                 or (first.type == "call" and ".format" in text(first))
-            if built and _SQL.search(text(first)):
+            if built and _SQL.search(text(first)[:500]):
                 yield "sql"
         if fn.endswith(".run") and "debug=True" in raw:
             yield "debug"
@@ -71,7 +71,7 @@ def _script(n):
         if re.search(r"\.(query|execute|\$queryRawUnsafe|\$executeRawUnsafe)$", fn) and args is not None and args.named_children:
             first = args.named_children[0]
             built = first.type == "binary_expression" or (first.type == "template_string" and "${" in text(first))
-            if built and _SQL.search(text(first)):
+            if built and _SQL.search(text(first)[:500]):
                 yield "sql"
     elif t == "assignment_expression":
         left = n.child_by_field_name("left")
@@ -84,13 +84,14 @@ def _script(n):
         yield "tls_off"
 
 
-def scan(files: dict[str, str], paths: list[str]) -> dict[str, list[tuple[str, int]]]:
+def scan(files: dict[str, str], paths: list[str], check=lambda: None) -> dict[str, list[tuple[str, int]]]:
     """rule -> [(path, line)] across the given files."""
     found: dict[str, list[tuple[str, int]]] = {}
     for path in paths:
+        check()
         root, language = parse_tree(path, files[path])
-        check = _python if language == "Python" else _script
+        rules = _python if language == "Python" else _script
         for node in walk(root):
-            for rule in check(node):
+            for rule in rules(node):
                 found.setdefault(rule, []).append((path, node.start_point[0] + 1))
     return found

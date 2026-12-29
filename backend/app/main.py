@@ -1,8 +1,10 @@
 import asyncio
 import hashlib
 import hmac
+import ipaddress
 import json
 import math
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -19,7 +21,28 @@ from .jobs import Busy, Jobs, today
 PUBLIC_CHECK_SECONDS = 600
 MAX_BODY = 4096
 MAX_STREAMS = 20
+DOWNLOADS = threading.BoundedSemaphore(2)  # each unpacked repo costs memory
+
+
+def fetch_again(repo: dict, sha: str):
+    if not DOWNLOADS.acquire(timeout=20):
+        raise github.RepoError("The server is busy. Try again in a moment.")
+    try:
+        return github.read_archive(github.download(repo["owner"], repo["name"], sha))
+    finally:
+        DOWNLOADS.release()
 SEED = Path(__file__).resolve().parents[1] / "seed"
+
+
+def network_of(ip: str) -> str:
+    """One person usually holds a whole IPv6 /64, so count it as one."""
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if address.version == 6:
+        return str(ipaddress.ip_network(f"{address}/64", strict=False).network_address)
+    return str(address)
 
 
 def load_examples(db):
@@ -81,7 +104,7 @@ def create_app(db=None) -> FastAPI:
         # Only the entries added by our own proxies can be trusted; they are at the end.
         if config.TRUSTED_PROXY_HOPS and len(forwarded) >= config.TRUSTED_PROXY_HOPS:
             ip = forwarded[-config.TRUSTED_PROXY_HOPS]
-        return hashlib.sha256(f"{config.IP_SALT}:{ip}".encode()).hexdigest()[:16]
+        return hashlib.sha256(f"{config.IP_SALT}:{network_of(ip)}".encode()).hexdigest()[:16]
 
     def pace(who: str):
         """One press of any costly button, then a short wait. Kept in the database, so refreshing does not reset it."""
@@ -246,7 +269,7 @@ def create_app(db=None) -> FastAPI:
             raise HTTPException(503, "This server has no free AI key. Add your own key to get questions.")
         spend(request)
         try:
-            archive, _ = github.read_archive(github.download(repo["owner"], repo["name"], sha))
+            archive, _ = fetch_again(repo, sha)
             made = explain.questions(card, archive, budget())
         except (github.RepoError, llm.ModelError) as error:
             raise HTTPException(503, str(error))
@@ -276,7 +299,7 @@ def create_app(db=None) -> FastAPI:
             return {"prompt": finding["copy_prompt"], "source": "template"}
         spend(request)
         try:
-            archive, _ = github.read_archive(github.download(repo["owner"], repo["name"], sha))
+            archive, _ = fetch_again(repo, sha)
             prompt = explain.fix_prompt([finding], archive, budget())
         except (github.RepoError, llm.ModelError) as error:
             raise HTTPException(503, str(error))
@@ -305,7 +328,7 @@ def create_app(db=None) -> FastAPI:
             return {"prompt": json.loads(rows[0][0]), "source": "ai"}
         spend(request)
         try:
-            archive, _ = github.read_archive(github.download(repo["owner"], repo["name"], sha))
+            archive, _ = fetch_again(repo, sha)
             prompt = explain.fix_prompt(located[:8], archive, budget())
         except (github.RepoError, llm.ModelError) as error:
             raise HTTPException(503, str(error))

@@ -4,6 +4,7 @@ import { press } from "../cooldown";
 import { parseRepoUrl } from "../github";
 import { resultHref } from "../router";
 import { CostButton, Failure, Loading, useAsync } from "../ui";
+import { Terrain } from "./Terrain";
 
 export function Start() {
   const [url, setUrl] = useState("");
@@ -33,36 +34,52 @@ export function Start() {
   }
 
   return (
-    <section className="start">
-      <h1>AI wrote it. Do you know it?</h1>
-      <p className="lede">Paste a public GitHub link. Get the few parts that matter, what breaks them, and where they are.</p>
-      <form onSubmit={submit} className="urlbox" noValidate>
-        <label htmlFor="url" className="sr">GitHub repository URL</label>
-        <span aria-hidden="true" className="prompt-sign">$</span>
-        <input id="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/owner/repo" autoComplete="off" spellCheck={false} inputMode="url" />
-        <CostButton primary busy={busy}>{busy ? "Starting…" : "Explain it"}</CostButton>
-      </form>
-      {busy && <Loading label="Waking the server. The free one can take about a minute." />}
-      {error && <Failure message={error} />}
-      <p className="muted">
-        Only public repositories are supported (Python, TypeScript, JavaScript). Code excerpts may be sent to an AI model,
-        whose free tier may use what it receives.
-      </p>
-      {!!examples.data?.length && (
-        <>
-          <h2>Or open an example</h2>
-          <ul className="list">
-            {examples.data.map((x) => (
-              <li key={x.sha + x.repo}>
-                <a className="item" href={resultHref(x)}>
-                  <strong>{x.owner}/{x.repo}</strong>
-                  <span>{x.blurb}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
+    <>
+      <section className="hero">
+        <Terrain />
+        <div className="hero-inner">
+          <h1>
+            AI wrote it. <em>Do you know it?</em>
+          </h1>
+          <p className="lede">Paste a public GitHub link. Get the few parts that matter, what breaks them, and where they are.</p>
+          <form onSubmit={submit} className="urlbox" noValidate>
+            <label htmlFor="url" className="sr">GitHub repository URL</label>
+            <span aria-hidden="true" className="prompt-sign">⌖</span>
+            <input id="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/owner/repo" autoComplete="off" spellCheck={false} inputMode="url" />
+            <CostButton primary busy={busy}>{busy ? "Starting…" : "Map my code"}</CostButton>
+          </form>
+          {busy && <Loading label="Waking the server. The free one can take about a minute." />}
+          {error && <Failure message={error} />}
+          <p className="fine">
+            Only public repositories are supported (Python, TypeScript, JavaScript). Code excerpts may be sent to an AI model,
+            whose free tier may use what it receives.
+          </p>
+        </div>
+      </section>
+      <div className="below">
+        <h2>How you get to know it</h2>
+        <ol className="how">
+          <li><strong>Follow the trail</strong><span>A handful of must-know parts, in order, each with the exact lines.</span></li>
+          <li><strong>Read the map</strong><span>See what depends on what, and what a change would reach.</span></li>
+          <li><strong>Mind the hazards</strong><span>Weak spots, with a ready prompt to fix them.</span></li>
+          <li><strong>Test yourself, if you like</strong><span>Three questions on any part. Never forced, never scored.</span></li>
+        </ol>
+        {!!examples.data?.length && (
+          <>
+            <h2>Or explore an example</h2>
+            <ul className="examples">
+              {examples.data.map((x) => (
+                <li key={x.sha + x.repo}>
+                  <a className="item" href={resultHref(x)}>
+                    <strong>{x.owner}/{x.repo}</strong>
+                    <span>{x.blurb}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </>
   );
 }

@@ -35,8 +35,8 @@ def call(path: str, body: dict | None = None) -> dict:
         except ValueError:
             detail = None
         raise RuntimeError(detail or f"The server returned {error.code}.")
-    except urllib.error.URLError:
-        raise RuntimeError(f"Could not reach {API}.")
+    except (OSError, ValueError):  # unreachable, timed out or not JSON
+        raise RuntimeError(f"Could not get a usable reply from {API}.")
 
 
 def result_for(url: str) -> dict:

@@ -13,7 +13,7 @@ export function TestMe({ repo, result, card }: { repo: RepoRef; result: Result; 
   const key = useKey();
   const [state, setState] = useState<{ busy?: boolean; error?: string; questions?: Question[]; own?: boolean }>({});
   const repoKey = `${repo.owner}/${repo.repo}`;
-  const got = useGotIt(repoKey).has(card.id);
+  const got = useGotIt(repoKey).has(`${card.id}:${card.hash}`);
 
   async function start() {
     setState({ busy: true });
@@ -52,7 +52,7 @@ export function TestMe({ repo, result, card }: { repo: RepoRef; result: Result; 
           <ol className="questions">
             {state.questions.map((q) => <Item key={q.id} q={q} repo={repo} own={!!state.own} />)}
           </ol>
-          <button aria-pressed={got} onClick={() => setGotIt(repoKey, card.id, !got)}>
+          <button aria-pressed={got} onClick={() => setGotIt(repoKey, `${card.id}:${card.hash}`, !got)}>
             {got ? "✓ Got it" : "Got it"}
           </button>
         </>

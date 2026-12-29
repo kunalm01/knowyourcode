@@ -6,7 +6,7 @@ import re
 from collections import Counter
 
 from . import deps, graph, mistakes, parse
-from .secrets import find_secrets
+from .secrets import find_secrets, redact_text
 
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e|spec)/|(^|/)(test_[^/]+\.py|conftest\.py|[^/]+_test\.py|[^/]+\.(test|spec)\.[tj]sx?)$")
 SIDE_PATH = re.compile(r"(^|/)(examples?|demos?|samples?|scripts|docs|benchmarks?|fixtures|tools)/|\.config\.[cm]?[tj]s$|(^|/)setup\.py$")
@@ -33,8 +33,14 @@ def listed(items: list[str], limit: int = 3) -> str:
     return shown + (f" and {len(items) - limit} more" if len(items) > limit else "")
 
 
-def analyse(files: dict[str, str], secret_files: int = 0, churn: dict[str, int] | None = None, check_advisories=True) -> dict:
-    parsed = {p: parse.parse_file(p, s) for p, s in files.items() if parse.language_of(p)}
+def analyse(files: dict[str, str], secret_files: int = 0, churn: dict[str, int] | None = None, check_advisories=True,
+            check=lambda: None) -> dict:
+    """`check` is called between files and may raise to stop a repo that takes too long."""
+    parsed = {}
+    for path, source in files.items():
+        if parse.language_of(path):
+            check()
+            parsed[path] = parse.parse_file(path, source)
     edges, names = graph.resolve(files, parsed)
     for path, facts in parsed.items():
         facts["source_lines"] = files[path].split("\n")
@@ -69,7 +75,7 @@ def analyse(files: dict[str, str], secret_files: int = 0, churn: dict[str, int] 
             score *= 0.3
         scores[p] = round(score, 4)
 
-    findings = _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, check_advisories)
+    findings = _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, check_advisories, check)
     cards = _cards(parsed, reverse, edges, scores, tested, route_files, model_files, routes, churn or {}, findings)
     for card in cards:  # lets a later analysis say which cards changed
         card["hash"] = hashlib.sha1("\0".join(files[p] for p in sorted(card["paths"])).encode()).hexdigest()[:12]
@@ -101,6 +107,7 @@ def analyse(files: dict[str, str], secret_files: int = 0, churn: dict[str, int] 
 
 def _summary_text(files, languages, stack, entry, n_routes, n_models) -> str:
     readme = next((s for p, s in files.items() if p.lower() == "readme.md"), "")[:6000]
+    readme = redact_text(readme)
     intro = ""
     for block in re.split(r"\n\s*\n", readme):
         clean = re.sub(r"<[^>]+>|!\[[^\]]*\]\([^)]*\)|\[!\[.*?\)\]\([^)]*\)|^[#>\-|=*\s]+", "", block, flags=re.M)
@@ -131,7 +138,7 @@ def _finding(kind, key, severity, title, detail, fix, paths=(), line=None, count
             "fix": fix, "paths": list(paths), "line": line, "count": count, "copy_prompt": prompt}
 
 
-def _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, check_advisories) -> list[dict]:
+def _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, check_advisories, check) -> list[dict]:
     out = []
     in_code = sum(len(find_secrets(files[p])) for p in code if not SIDE_PATH.search(p))
     if in_code or secret_files:
@@ -146,7 +153,7 @@ def _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, 
                                 "Checked exact pinned versions against the OSV database.",
                                 "Run your package manager's audit (npm audit or pip-audit) and upgrade the affected packages", count=n))
     real = [p for p in code if not SIDE_PATH.search(p)]
-    for rule, hits in sorted(mistakes.scan(files, real).items()):
+    for rule, hits in sorted(mistakes.scan(files, real, check).items()):
         severity, title, detail, fix = mistakes.RULES[rule]
         paths = list(dict.fromkeys(p for p, _ in hits))[:5]
         places = ", ".join(f"{p}:{n}" for p, n in hits[:5])
@@ -177,7 +184,7 @@ def _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, 
 
 
 def _doc_line(facts: dict) -> str:
-    doc = " ".join(facts["doc"].split())
+    doc = " ".join(redact_text(facts["doc"]).split())
     return re.split(r"(?<=[.!?])\s", doc)[0][:220] if doc else ""
 
 
