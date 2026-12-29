@@ -62,7 +62,7 @@ export function Start() {
         <h2>How you get to know it</h2>
         <ol className="how">
           <li><strong>Follow the trail</strong><span>A handful of must-know parts, in order, each with the exact lines.</span></li>
-          <li><strong>Read the map</strong><span>See what depends on what, and what a change would reach.</span></li>
+          <li><strong>Explore the country</strong><span>Folders are territories, files are towns. Pull a block and see what shakes.</span></li>
           <li><strong>Mind the hazards</strong><span>Weak spots, with a ready prompt to fix them.</span></li>
           <li><strong>Test yourself, if you like</strong><span>Three questions on any part. Never forced, never scored.</span></li>
         </ol>

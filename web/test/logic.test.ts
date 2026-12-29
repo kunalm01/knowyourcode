@@ -8,7 +8,8 @@ import { isSensitiveFile, redactLines } from "../src/ai/redact";
 import { getCooldown, startAnalysis } from "../src/api";
 import { press, remaining } from "../src/cooldown";
 import { isSafePath, parseRepoUrl, rawUrl } from "../src/github";
-import { layout } from "../src/layout";
+import { chart, pack } from "../src/country";
+import { strata } from "../src/strata";
 import { gotIt, setGotIt } from "../src/store";
 import { affected } from "../src/impact";
 import fixture from "../src/fixtures/result.json";
@@ -183,13 +184,6 @@ describe("cooldown", () => {
 });
 
 describe("map, marks, csp", () => {
-  it("places importers above imports without overlap, cycles included", () => {
-    const pos = layout(["a", "b", "c", "d", "e", "f"], [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "a" }]);
-    expect(pos.size).toBe(6);
-    expect(new Set([...pos.values()].map((p) => `${p.x},${p.y}`)).size).toBe(6);
-    expect(pos.get("a")!.y).toBeLessThan(pos.get("b")!.y);
-    expect(pos.get("b")!.y).toBeLessThan(pos.get("c")!.y);
-  });
   it("remembers got-it per repo", () => {
     setGotIt("a/b", "x", true);
     expect(gotIt("a/b").has("x")).toBe(true);
@@ -210,5 +204,25 @@ describe("what if I change this", () => {
       ({ path, imported_by, imports: [], language: "Python", lines: 1, score: 0, is_test: false, symbols: [] });
     const files = [file("a", ["b"]), file("b", ["c", "a"]), file("c", [])];
     expect(affected(files, ["a"])).toEqual([{ path: "b", steps: 1 }, { path: "c", steps: 2 }]);
+  });
+});
+
+describe("the code as a country and a structure", () => {
+  it("never overlaps territories", () => {
+    const radii = [120, 90, 90, 60, 60, 60];
+    const at = pack(radii);
+    at.forEach((a, i) => at.slice(i + 1).forEach((b, j) => expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(radii[i] + radii[i + 1 + j])));
+  });
+  it("gives every file a town and names one capital", () => {
+    const country = chart(result as unknown as Result);
+    const towns = country.territories.flatMap((t) => t.towns);
+    expect(towns.length).toBeGreaterThan(0);
+    expect(towns.filter((t) => t.kind === "capital")).toHaveLength(1);
+  });
+  it("puts bedrock at the bottom and survives a cycle", () => {
+    const file = (path: string, imports: string[], imported_by: string[] = []) =>
+      ({ path, imports, imported_by, language: "Python", lines: 1, score: 0, is_test: false, symbols: [] });
+    const rows = strata([file("app", ["mid"]), file("mid", ["base", "app"], ["app"]), file("base", [], ["mid"])]);
+    expect(rows.map((r) => r.map((f) => f.path))).toEqual([["app"], ["mid"], ["base"]]);
   });
 });

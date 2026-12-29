@@ -7,10 +7,11 @@ import { Failure, Loading, useAsync } from "../ui";
 import { CardDetail } from "./CardDetail";
 import { MapView } from "./MapView";
 import { Overview } from "./Overview";
+import { Structure } from "./Structure";
 import { Walkthrough } from "./Walkthrough";
 import { Weak } from "./Weak";
 
-const TABS = [["", "Overview"], ["map", "Map"], ["walkthrough", "Walkthrough"], ["weak", "Weak spots"]] as const;
+const TABS = [["", "Overview"], ["map", "Country"], ["structure", "Structure"], ["walkthrough", "Walkthrough"], ["weak", "Weak spots"]] as const;
 
 export function ResultView({ refr, rest }: { refr: RepoRef; rest: string[] }) {
   const { data, error, retry } = useAsync(
@@ -64,6 +65,8 @@ export function ResultBody({ result, rest }: { result: Result; rest: string[] })
         <CardDetail key={arg} result={result} repo={ref} id={arg} />
       ) : tab === "map" ? (
         <MapView result={result} repo={ref} componentId={arg} file={arg2} />
+      ) : tab === "structure" ? (
+        <Structure result={result} repo={ref} />
       ) : tab === "walkthrough" ? (
         <Walkthrough result={result} repo={ref} />
       ) : tab === "weak" ? (

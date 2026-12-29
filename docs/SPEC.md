@@ -30,7 +30,9 @@ AI writes much of the code, and its owner often can't say how it works. The app 
 2. **Progress:** live steps (fetching, parsing, ranking, explaining) with counts.
 3. **Overview:** what the app does, stack, entry points, and 5 to 10 must-know cards in order.
 4. **Card:** what this part does; what breaks if you change it; why it ranked here (plain reasons); suggested fix with "copy as prompt"; highlighted code; "who uses this?" list.
-5. **Map:** top level shows the main components; clicking one shows its files; clicking a file opens the code.
+5. **Country:** folders drawn as territories and files as towns (capital, ports, vaults), with roads shown on hover; unexplored land stays hatched.
+
+**Structure:** files stacked by what they rely on; pressing a block shows everything that rests on it.
 6. **Walkthrough:** one or two requests traced step by step, route to database.
 A **Write a fix prompt** button on each weak spot asks the model for a detailed prompt for the user's coding agent. It runs only on click, uses the user's key if set and the free one otherwise, and is cached. The template prompt needs no AI. One button writes a single prompt for all weak spots. Any AI button, or Analyse, starts a shared 10-second wait that survives a refresh (stored by the server, and by the browser for own-key calls).
 
