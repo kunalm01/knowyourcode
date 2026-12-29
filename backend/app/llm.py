@@ -22,14 +22,15 @@ def complete_json(system: str, user: str) -> dict:
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
     }
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
-    for attempt in (1, 2):
+    for attempt in (1, 2, 3):
         try:
             # The key goes in a header so it never appears in a URL or a log.
             r = httpx.post(url, json=body, headers={"x-goog-api-key": config.GEMINI_API_KEY}, timeout=60)
         except httpx.HTTPError:
             raise ModelError("The AI service could not be reached.")
-        if r.status_code == 429 and attempt == 1:
-            time.sleep(20)
+        # Busy or briefly down: wait and try again (longer when we are over the per-minute limit).
+        if r.status_code in (429, 500, 502, 503) and attempt < 3:
+            time.sleep(20 if r.status_code == 429 else 3 * attempt)
             continue
         if r.status_code != 200:
             raise ModelError("The free AI limit is used up for now." if r.status_code == 429 else f"The AI service returned {r.status_code}.")
