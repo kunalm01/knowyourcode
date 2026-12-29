@@ -8,14 +8,18 @@ import type { Card, RepoRef, Result } from "../types";
 import { CopyButton, CostButton, Failure, Inferred, Loading } from "../ui";
 import { Citations } from "./Citations";
 import { FixActions } from "./FixPrompt";
+import { Impact } from "./Impact";
 import { TestMe } from "./TestMe";
 
 export function CardDetail({ result, repo, id }: { result: Result; repo: RepoRef; id?: string }) {
   const repoKey = `${repo.owner}/${repo.repo}`;
-  const got = useGotIt(repoKey).has(id ?? "");
+  const marks = useGotIt(repoKey);
   const card = result.cards.find((c) => c.id === id);
   if (!card) return <p>That card is not in this result. <a href={resultHref(repo)}>Back to overview</a></p>;
 
+  // A mark is for the code as it was: change the code and it no longer counts.
+  const mark = `${card.id}:${card.hash}`;
+  const got = marks.has(mark);
   const index = result.cards.indexOf(card);
   const next = result.cards[index + 1];
   const unproven = card.source === "ai" && !card.citations.some((c) => c.verified);
@@ -53,6 +57,8 @@ export function CardDetail({ result, repo, id }: { result: Result; repo: RepoRef
 
       <OwnExplanation result={result} repo={repo} card={card} />
 
+      <Impact files={result.files} paths={card.paths} />
+
       <h3>The lines</h3>
       <Citations repo={repo} citations={card.citations} />
 
@@ -75,7 +81,7 @@ export function CardDetail({ result, repo, id }: { result: Result; repo: RepoRef
       <TestMe repo={repo} result={result} card={card} />
 
       <div className="row end">
-        <button aria-pressed={got} onClick={() => setGotIt(repoKey, card.id, !got)}>
+        <button aria-pressed={got} onClick={() => setGotIt(repoKey, mark, !got)}>
           {got ? "✓ Got it" : "Got it"}
         </button>
         {next && <a className="button" href={resultHref(repo, "card", next.id)}>Next: {next.title} →</a>}

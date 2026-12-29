@@ -6,6 +6,7 @@ import { FixActions } from "./FixPrompt";
 const GROUPS: [Finding["type"], string][] = [
   ["secret", "Possible secrets"],
   ["vulnerable_dependency", "Vulnerable dependencies"],
+  ["mistake", "Common mistakes"],
   ["cycle", "Import cycles"],
   ["hotspot", "Hotspots"],
   ["untested", "No tests"],

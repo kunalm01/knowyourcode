@@ -5,7 +5,7 @@ import posixpath
 import re
 from collections import Counter
 
-from . import deps, graph, parse
+from . import deps, graph, mistakes, parse
 from .secrets import find_secrets
 
 TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|e2e|spec)/|(^|/)(test_[^/]+\.py|conftest\.py|[^/]+_test\.py|[^/]+\.(test|spec)\.[tj]sx?)$")
@@ -71,6 +71,8 @@ def analyse(files: dict[str, str], secret_files: int = 0, churn: dict[str, int] 
 
     findings = _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, check_advisories)
     cards = _cards(parsed, reverse, edges, scores, tested, route_files, model_files, routes, churn or {}, findings)
+    for card in cards:  # lets a later analysis say which cards changed
+        card["hash"] = hashlib.sha1("\0".join(files[p] for p in sorted(card["paths"])).encode()).hexdigest()[:12]
     dependency_names, _ = deps.declared(files)
     stack = sorted({STACK[n] for n in dependency_names if n in STACK})
     languages = dict(Counter(f["language"] for f in parsed.values()))
@@ -143,6 +145,13 @@ def _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, 
             out.append(_finding("vulnerable_dependency", "all", "high", f"{n} dependencies have known security advisories",
                                 "Checked exact pinned versions against the OSV database.",
                                 "Run your package manager's audit (npm audit or pip-audit) and upgrade the affected packages", count=n))
+    real = [p for p in code if not SIDE_PATH.search(p)]
+    for rule, hits in sorted(mistakes.scan(files, real).items()):
+        severity, title, detail, fix = mistakes.RULES[rule]
+        paths = list(dict.fromkeys(p for p, _ in hits))[:5]
+        places = ", ".join(f"{p}:{n}" for p, n in hits[:5])
+        out.append(_finding("mistake", rule, severity, title, f"{detail} Found {len(hits)} time(s): {places}{' …' if len(hits) > 5 else ''}.",
+                            fix, paths, hits[0][1], len(hits)))
     for group in graph.cycles(edges)[:5]:
         out.append(_finding("cycle", ",".join(group), "medium", f"Circular imports between {len(group)} files",
                             f"{listed([posixpath.basename(p) for p in group])} import each other, so one cannot change or load without the others.",

@@ -10,6 +10,7 @@ import { press, remaining } from "../src/cooldown";
 import { isSafePath, parseRepoUrl, rawUrl } from "../src/github";
 import { layout } from "../src/layout";
 import { gotIt, setGotIt } from "../src/store";
+import { affected } from "../src/impact";
 import fixture from "../src/fixtures/result.json";
 import type { Result } from "../src/types";
 
@@ -199,5 +200,14 @@ describe("map, marks, csp", () => {
     expect(csp("https://api.example.com/v1", true)).toContain(
       "connect-src 'self' https://api.example.com https://raw.githubusercontent.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.openai.com;",
     );
+  });
+});
+
+describe("what if I change this", () => {
+  it("follows importers of importers once each", () => {
+    const file = (path: string, imported_by: string[]) =>
+      ({ path, imported_by, imports: [], language: "Python", lines: 1, score: 0, is_test: false, symbols: [] });
+    const files = [file("a", ["b"]), file("b", ["c", "a"]), file("c", [])];
+    expect(affected(files, ["a"])).toEqual([{ path: "b", steps: 1 }, { path: "c", steps: 2 }]);
   });
 });

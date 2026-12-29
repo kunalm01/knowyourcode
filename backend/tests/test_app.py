@@ -217,3 +217,30 @@ def test_examples_are_known_to_the_server(client):
     for path in SEED.glob("*.json"):
         repo = json.loads(path.read_text())["repo"]
         assert client.get(f"/results/{repo['owner']}/{repo['name']}/{repo['sha']}").status_code == 200
+
+
+def test_common_mistakes_are_found_with_lines():
+    files = {
+        "a.py": "import requests, subprocess\ndef f(x=[]):\n    try:\n        eval(x)\n    except:\n        pass\n    requests.get('u')\n    subprocess.run(x, shell=True)\n    db.execute(f'select * from t where a={x}')\n",
+        "b.ts": "export function g(u: string) { try { eval(u) } catch {} ; document.body.innerHTML = u; db.query(`delete from t where u=${u}`) }\n",
+        "ok.py": "import requests\ndef f(x=None):\n    requests.get('u', timeout=5)\n    db.execute('select * from t where a=?', (x,))\n",
+    }
+    found = {f["title"]: f for f in analyse(files, check_advisories=False)["findings"] if f["type"] == "mistake"}
+    assert len(found) == 8, sorted(found)
+    assert all("ok.py" not in f["paths"] for f in found.values())
+
+
+def test_changes_between_two_analyses(client, monkeypatch):
+    run(client)
+    changed = dict(FASTAPI, **{"app/store.py": FASTAPI["app/store.py"] + "\ndef drop():\n    return eval('1')\n"})
+    data = archive([(f"r/{p}", s.encode(), tarfile.REGTYPE) for p, s in changed.items()])
+    monkeypatch.setattr(github, "download", lambda *a: data)
+    monkeypatch.setattr(github, "head_sha", lambda *a: "def456")
+    assert client.get("/results/o/r/abc123/changes").json()["previous"] is None
+    assert run(client)["status"] == "done"
+    diff = client.get("/results/o/r/def456/changes").json()
+    assert diff["previous"]["sha"] == "abc123" and diff["changed"] and diff["new_findings"]
+
+
+def test_flagging_a_question(client):
+    assert client.post("/questions/abc/flag").status_code == 204

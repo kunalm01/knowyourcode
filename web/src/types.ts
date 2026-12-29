@@ -58,10 +58,18 @@ export type Card = {
   used_by: string[];
   finding_ids: string[];
   copy_prompt: string | null;
+  hash: string;
+};
+export type Changes = {
+  previous: { sha: string; created_at: string } | null;
+  changed: string[];
+  added: string[];
+  new_findings: string[];
+  fixed: string[];
 };
 export type Finding = {
   id: string;
-  type: "cycle" | "hotspot" | "untested" | "secret" | "vulnerable_dependency";
+  type: "cycle" | "mistake" | "hotspot" | "untested" | "secret" | "vulnerable_dependency";
   severity: "high" | "medium" | "low";
   title: string;
   detail: string;

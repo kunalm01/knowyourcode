@@ -5,6 +5,7 @@ import { enc, resultHref } from "../router";
 import { useGotIt } from "../store";
 import type { RepoRef, Result } from "../types";
 import { Code } from "./Code";
+import { Impact } from "./Impact";
 
 type Props = { result: Result; repo: RepoRef; componentId?: string; file?: string };
 
@@ -14,7 +15,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
   const selected = components.find((c) => c.id === componentId);
   const narrow = typeof matchMedia !== "undefined" && matchMedia("(max-width: 600px)").matches;
 
-  const gotPaths = result.cards.filter((c) => got.has(c.id)).flatMap((c) => c.paths);
+  const gotPaths = result.cards.filter((c) => got.has(`${c.id}:${c.hash}`)).flatMap((c) => c.paths);
   const isGot = (path: string) => gotPaths.some((p) => path === p || path.startsWith(p.replace(/\/$/, "") + "/"));
   const open = (id: string) => (location.hash = resultHref(repo, "map", id));
 
@@ -96,6 +97,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
               {symbols.length > 0 && (
                 <p>{symbols.map((s) => <code key={`${s.name}${s.line}`} className="chip">{s.name} :{s.line}</code>)}</p>
               )}
+              <Impact files={result.files} paths={[shown]} />
               <Code repo={repo} path={shown} />
             </div>
           )}

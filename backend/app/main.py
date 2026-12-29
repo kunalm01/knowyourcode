@@ -204,6 +204,29 @@ def create_app(db=None) -> FastAPI:
         still_public(owner, name)
         return Response(body, media_type="application/json", headers={"X-Robots-Tag": "noindex"})
 
+    @app.get("/results/{owner}/{name}/{sha}/changes")
+    def changes(owner: str, name: str, sha: str):
+        """Compare with the newest earlier analysis of the same repo. No model involved."""
+        body = stored(owner, name, sha)
+        if not body:
+            raise HTTPException(404, "Not analysed yet.")
+        still_public(owner, name)
+        new = json.loads(body)
+        rows = db.run("SELECT body FROM results WHERE lower(owner)=lower(?) AND lower(name)=lower(?) AND sha<>? AND version=? "
+                      "ORDER BY created DESC", owner, name, sha, PIPELINE_VERSION)
+        older = next((o for o in (json.loads(r[0]) for r in rows) if o["created_at"] <= new["created_at"]), None)
+        if not older:
+            return {"previous": None, "changed": [], "added": [], "new_findings": [], "fixed": []}
+        before = {c["id"]: c for c in older["cards"]}
+        old_ids, new_ids = {f["id"] for f in older["findings"]}, {f["id"] for f in new["findings"]}
+        return {
+            "previous": {"sha": older["repo"]["sha"], "created_at": older["created_at"]},
+            "changed": [c["id"] for c in new["cards"] if c["id"] in before and before[c["id"]]["hash"] != c["hash"]],
+            "added": [c["id"] for c in new["cards"] if c["id"] not in before],
+            "new_findings": sorted(new_ids - old_ids),
+            "fixed": [f["title"] for f in older["findings"] if f["id"] not in new_ids],
+        }
+
     @app.post("/results/{owner}/{name}/{sha}/cards/{card_id}/questions")
     def make_questions(owner: str, name: str, sha: str, card_id: str, request: Request):
         body = stored(owner, name, sha)

@@ -2,13 +2,15 @@ import { resultHref } from "../router";
 import { useGotIt } from "../store";
 import type { RepoRef, Result } from "../types";
 import { Inferred } from "../ui";
+import { ChangesNote } from "./ChangesNote";
 
 export function Overview({ result, repo }: { result: Result; repo: RepoRef }) {
   const got = useGotIt(`${repo.owner}/${repo.repo}`);
   const { summary, cards } = result;
-  const known = cards.filter((c) => got.has(c.id)).length;
+  const known = cards.filter((c) => got.has(`${c.id}:${c.hash}`)).length;
   return (
     <>
+      <ChangesNote result={result} repo={repo} />
       <p className="lede">
         {summary.text} {summary.source === "ai" ? <Inferred /> : <span className="tag">parser-only</span>}
       </p>
@@ -40,11 +42,11 @@ export function Overview({ result, repo }: { result: Result; repo: RepoRef }) {
       <ol className="cards">
         {cards.map((card, i) => (
           <li key={card.id}>
-            <a className={got.has(card.id) ? "item got" : "item"} href={resultHref(repo, "card", card.id)}>
+            <a className={got.has(`${card.id}:${card.hash}`) ? "item got" : "item"} href={resultHref(repo, "card", card.id)}>
               <span className="rank" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               <strong>{card.title}</strong>
               <span>{card.reasons.join(" · ")}</span>
-              {got.has(card.id) && <span className="tag ok">✓ got it</span>}
+              {got.has(`${card.id}:${card.hash}`) && <span className="tag ok">✓ got it</span>}
             </a>
           </li>
         ))}

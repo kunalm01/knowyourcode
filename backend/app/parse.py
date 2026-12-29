@@ -55,10 +55,13 @@ def language_of(path: str) -> str | None:
     return None
 
 
+def parse_tree(path: str, source: str):
+    name, lang = _LANGS["." + path.rsplit(".", 1)[-1]]
+    return Parser(lang).parse(source.encode("utf-8", errors="replace")).root_node, name
+
+
 def parse_file(path: str, source: str) -> dict:
-    ext = "." + path.rsplit(".", 1)[-1]
-    name, lang = _LANGS[ext]
-    root = Parser(lang).parse(source.encode("utf-8", errors="replace")).root_node
+    root, name = parse_tree(path, source)
     facts = {
         "language": name, "lines": source.count("\n") + 1, "symbols": [], "imports": [], "routes": [], "models": [],
         "complexity": sum(1 for n in walk(root) if n.type in BRANCHES), "doc": "",

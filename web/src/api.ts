@@ -1,5 +1,5 @@
 import { startCooldown } from "./cooldown";
-import type { Example, Job, Question, RepoRef, Result } from "./types";
+import type { Changes, Example, Job, Question, RepoRef, Result } from "./types";
 
 export const API = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
@@ -50,6 +50,7 @@ export async function wake(timeoutMs = 120_000): Promise<void> {
 
 export const startAnalysis = (url: string) => call<{ job_id?: string; cached?: RepoRef }>("/analyses", { url });
 export const getJob = (id: string) => call<Job>(`/analyses/${encodeURIComponent(id)}`);
+export const getChanges = (r: RepoRef) => call<Changes>(`/results/${r.owner}/${r.repo}/${r.sha}/changes`);
 export const flagQuestion = (id: string) => call<void>(`/questions/${encodeURIComponent(id)}/flag`, undefined, "POST");
 
 const resultPath = (r: RepoRef) => `/results/${r.owner}/${r.repo}/${r.sha}`;

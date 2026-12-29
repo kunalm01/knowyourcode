@@ -12,6 +12,7 @@ Base URL: `VITE_API_URL`, default `http://127.0.0.1:8000`. JSON everywhere. Erro
 | `POST /results/{owner}/{repo}/{sha}/cards/{card_id}/questions` | `{"questions": [Question]}`; 503 if the server has no AI |
 | `POST /results/{owner}/{repo}/{sha}/findings/{finding_id}/prompt` | `{"prompt": "...", "source": "ai"\|"template"}`; made only on request, then cached |
 | `POST /results/{owner}/{repo}/{sha}/prompt` | one prompt for all weak spots, `{"prompt","source"}` |
+| `GET /results/{owner}/{repo}/{sha}/changes` | `{"previous": {"sha","created_at"}\|null, "changed": [card ids], "added": [card ids], "new_findings": [ids], "fixed": [titles]}` against the newest earlier analysis |
 | `GET /cooldown` | `{"seconds": n}` left before the next costly button. Starting an analysis and new AI requests answer 429 with `Retry-After` during it |
 | `POST /questions/{id}/flag` | 204 |
 
@@ -40,8 +41,8 @@ type Result = {
 };
 type Card = { id: string; title: string; paths: string[]; score: number /* 0..1 */; reasons: string[];
   what: string; breaks: string; improve: string|null; source: "ai"|"parser";
-  citations: Citation[]; used_by: string[]; finding_ids: string[]; copy_prompt: string|null };
-type Finding = { id: string; type: "cycle"|"hotspot"|"untested"|"secret"|"vulnerable_dependency";
+  citations: Citation[]; used_by: string[]; finding_ids: string[]; copy_prompt: string|null; hash: string /* of the card's files */ };
+type Finding = { id: string; type: "mistake"|"cycle"|"hotspot"|"untested"|"secret"|"vulnerable_dependency";
   severity: "high"|"medium"|"low"; title: string; detail: string; fix: string;
   paths: string[];          // empty for secret and vulnerable_dependency (never shown)
   line: number|null; count: number; copy_prompt: string };
