@@ -252,3 +252,13 @@ describe("atlas labels", () => {
     for (const path of must) expect(svg).toContain(`>${path.split("/").at(-1)}</text>`);
   });
 });
+
+describe("country counts", () => {
+  it("draws every must-know file and tells same-named folders apart", () => {
+    const data = result as unknown as Result;
+    const towns = new Set(chart(data).territories.flatMap((t) => t.towns.map((w) => w.path)));
+    for (const card of data.cards) for (const path of card.paths) expect(towns.has(path)).toBe(true);
+    const twin = { ...data, map: { ...data.map, components: [{ id: "1", label: "a/hooks", files: [] }, { id: "2", label: "b/hooks", files: [] }] } };
+    expect(chart(twin as Result).territories.map((t) => t.name)).toEqual(["a/hooks", "b/hooks"]);
+  });
+});

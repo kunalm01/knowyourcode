@@ -29,6 +29,8 @@ export function poster(country: Country, visited: Set<string>, must: Set<string>
     if (spot) taken.push({ x: spot[0], y: spot[1], w });
     return spot;
   };
+  // territory names are already on the map: keep town labels off them
+  for (const t of country.territories) taken.push({ x: t.x, y: t.y + t.r * 0.82 - 4, w: t.name.length * 10 });
   const named = new Map<string, number[]>();
   [...towns]
     .filter((w) => w.kind === "capital" || must.has(w.path))
@@ -54,7 +56,7 @@ export function poster(country: Country, visited: Set<string>, must: Set<string>
         })
         .join("");
       return `<path d="${t.outline}" fill="${done ? C.wash : C.land}" stroke="${done ? C.seen : C.ink}" stroke-width="1.5"/>${drawn}` +
-        `<text x="${t.x}" y="${t.y + t.r * 0.82}" font-size="19" font-style="italic" font-family="Georgia, serif" text-anchor="middle" fill="${C.ink}" stroke="${C.land}" stroke-width="4" paint-order="stroke">${esc(short(t.label))}</text>`;
+        `<text x="${t.x}" y="${t.y + t.r * 0.82}" font-size="19" font-style="italic" font-family="Georgia, serif" text-anchor="middle" fill="${C.ink}" stroke="${C.land}" stroke-width="4" paint-order="stroke">${esc(t.name)}</text>`;
     })
     .join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">

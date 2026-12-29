@@ -25,7 +25,7 @@ SEED = Path(__file__).resolve().parents[1] / "seed"  # the server loads these, s
 SEED.mkdir(exist_ok=True)
 # Start-page blurbs, where a README's first paragraph says little.
 BLURBS = {
-    "full-stack-fastapi-template": "A full web app: FastAPI and PostgreSQL behind a React front end. Good for the walkthrough.",
+    "full-stack-fastapi-template": "A template for a full web app: FastAPI and PostgreSQL behind a React front end.",
     "flask": "The Python web framework. See what everything else in it rests on.",
     "axios": "The HTTP client used all over JavaScript. A country with many territories.",
 }
@@ -40,6 +40,9 @@ for slug in sys.argv[1:]:
     sha = re.search(r"^([0-9a-f]{40})\s+HEAD", refs, re.M).group(1)
     files, secret_files = github.read_archive(github.download(info["owner"], info["name"], sha))
     result = analyse(files, secret_files)
+    if name in BLURBS:
+        facts = result["summary"]["text"].split(" Mostly ")[-1]
+        result["summary"]["text"] = f"{BLURBS[name]} Mostly {facts}"
     result["repo"] = {"owner": info["owner"], "name": info["name"], "sha": sha, "default_branch": info["default_branch"],
                       "url": f"https://github.com/{info['owner']}/{info['name']}"}
     result["created_at"] = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")

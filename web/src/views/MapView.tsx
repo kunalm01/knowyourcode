@@ -150,7 +150,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
                 );
               })}
               <a href={resultHref(repo, "map", t.id)} className="placename" aria-label={`Territory ${t.label}, ${state.get(t.id)!.done} of ${state.get(t.id)!.must} must-know visited`}>
-                <text x={t.x} y={t.y + t.r * 0.82}>{name(t.label)}</text>
+                <text x={t.x} y={t.y + t.r * 0.82}>{t.name}</text>
               </a>
             </g>
           ))}

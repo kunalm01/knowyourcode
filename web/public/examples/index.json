@@ -4,7 +4,7 @@
     "repo": "full-stack-fastapi-template",
     "sha": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
     "file": "full-stack-fastapi-template.json",
-    "blurb": "A full web app: FastAPI and PostgreSQL behind a React front end. Good for the walkthrough."
+    "blurb": "A template for a full web app: FastAPI and PostgreSQL behind a React front end."
   },
   {
     "owner": "pallets",

@@ -443,3 +443,4 @@ p code, li code { background: var(--sheet-2); border-radius: 5px; padding: 0 .25
   .hero h1 { animation: lift .7s var(--ease); }
 }
 @keyframes write { from { stroke-dashoffset: 1; } }
+.repo-head .notice { border-radius: 0 12px 12px 0; }
