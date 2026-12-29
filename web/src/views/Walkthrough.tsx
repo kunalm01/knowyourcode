@@ -15,7 +15,12 @@ export function Walkthrough({ result, repo }: { result: Result; repo: RepoRef })
     const next = setTimeout(() => setStep(step + 1), 2600);
     return () => clearTimeout(next);
   }, [playing, step, last]);
-  if (!walk?.steps.length) return <p>No request could be traced: the parser found no route it could follow.</p>;
+  if (!walk?.steps.length) return (
+    <p>
+      No request could be traced. This tab follows a web request through the code, and no web routes (FastAPI, Flask,
+      Express or Next.js) were found here.
+    </p>
+  );
   const at = walk.steps[Math.min(step, walk.steps.length - 1)];
 
   return (
@@ -39,7 +44,9 @@ export function Walkthrough({ result, repo }: { result: Result; repo: RepoRef })
           </li>
         ))}
       </ol>
-      <Code key={`${which}-${step}`} repo={repo} path={at.path} ranges={[at]} />
+      <div className="stage">
+        <Code key={`${which}-${step}`} repo={repo} path={at.path} ranges={[at]} />
+      </div>
       <div className="row">
         <button className="primary" onClick={() => { if (step >= last) setStep(0); setPlaying(!playing); }}>
           {playing ? "❚❚ Pause" : "▶ Play the request"}

@@ -3,7 +3,6 @@ import { useKey } from "../ai/key";
 import { cardFiles, loadExcerpts, questionsPrompt, SYSTEM, toQuestions } from "../ai/prompt";
 import { complete } from "../ai/providers";
 import { flagQuestion, getQuestions } from "../api";
-import { setGotIt, useGotIt } from "../store";
 import type { Card, Question, RepoRef, Result } from "../types";
 import { CostButton, Failure, Loading } from "../ui";
 import { Citations } from "./Citations";
@@ -12,8 +11,6 @@ import { Citations } from "./Citations";
 export function TestMe({ repo, result, card }: { repo: RepoRef; result: Result; card: Card }) {
   const key = useKey();
   const [state, setState] = useState<{ busy?: boolean; error?: string; questions?: Question[]; own?: boolean }>({});
-  const repoKey = `${repo.owner}/${repo.repo}`;
-  const got = useGotIt(repoKey).has(`${card.id}:${card.hash}`);
 
   async function start() {
     setState({ busy: true });
@@ -52,9 +49,6 @@ export function TestMe({ repo, result, card }: { repo: RepoRef; result: Result; 
           <ol className="questions">
             {state.questions.map((q) => <Item key={q.id} q={q} repo={repo} own={!!state.own} />)}
           </ol>
-          <button aria-pressed={got} onClick={() => setGotIt(repoKey, `${card.id}:${card.hash}`, !got)}>
-            {got ? "✓ Got it" : "Got it"}
-          </button>
         </>
       )}
     </section>

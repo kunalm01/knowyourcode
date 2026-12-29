@@ -156,7 +156,8 @@ describe("fix prompts", () => {
     expect(sent).not.toContain("hunter22");
     expect(sent).not.toContain("config/hidden.py");
     expect(sent).toContain("Search this repo for hard-coded keys.");
-    expect([...storage.values()]).toEqual(["fix it"]);
+    expect([...storage.values()].map((v) => JSON.parse(v))).toEqual([{ prompt: "fix it", source: "ai", own: true }]);
+    expect([...storage.values()].join()).not.toContain(ai.key);
     expect(savedFix(ref, result.findings, true)?.prompt).toBe("fix it");
     expect(savedFix(ref, [untested])).toBeUndefined();
   });

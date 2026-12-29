@@ -22,8 +22,10 @@ export function savedFix(repo: RepoRef, findings: Finding[], all = false): FixPr
   const hit = memory.get(id(repo, findings, all));
   if (hit) return hit;
   try {
-    const prompt = localStorage.getItem(id(repo, findings, all));
-    return prompt ? { prompt, source: "ai", own: true } : undefined;
+    const saved = localStorage.getItem(id(repo, findings, all));
+    if (!saved) return undefined;
+    const value = JSON.parse(saved) as FixPrompt;
+    return typeof value?.prompt === "string" ? value : undefined;
   } catch {
     return undefined;
   }
@@ -39,12 +41,12 @@ export async function writeFix(repo: RepoRef, findings: Finding[], key: AiKey | 
       .slice(0, 8);
     const excerpts = paths.length ? await loadExcerpts(repo, paths) : [];
     out = { prompt: toFixPrompt(await complete(key, SYSTEM, fixPrompt(sorted, excerpts))), source: "ai", own: true };
-    try {
-      localStorage.setItem(id(repo, findings, all), out.prompt);
-    } catch {
-      /* storage blocked: kept until the page reloads */
-    }
   } else out = { ...(await getFixPrompt(repo, all ? undefined : findings[0].id)), own: false };
+  try {
+    localStorage.setItem(id(repo, findings, all), JSON.stringify(out));
+  } catch {
+    /* storage blocked: kept until the page reloads */
+  }
   memory.set(id(repo, findings, all), out);
   return out;
 }

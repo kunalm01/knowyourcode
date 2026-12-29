@@ -1,5 +1,5 @@
 import { Controls, MarkerType, ReactFlow, type Edge, type Node } from "@xyflow/react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { layout, NODE_W } from "../layout";
 import { enc, resultHref } from "../router";
 import { useGotIt } from "../store";
@@ -20,6 +20,10 @@ export function MapView({ result, repo, componentId, file }: Props) {
 
   const gotPaths = result.cards.filter((c) => got.has(`${c.id}:${c.hash}`)).flatMap((c) => c.paths);
   const isGot = (path: string) => gotPaths.some((p) => path === p || path.startsWith(p.replace(/\/$/, "") + "/"));
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!file) panel.current?.scrollIntoView?.({ block: "nearest" });
+  }, [componentId]);
   const open = (id: string) => (location.hash = resultHref(repo, "map", id));
 
   const positions = useMemo(
@@ -85,7 +89,7 @@ export function MapView({ result, repo, componentId, file }: Props) {
         </ReactFlow>
       </div>
       {selected && (
-        <section>
+        <section ref={panel}>
           <h2>{selected.label}</h2>
           <ul className="files">
             {files.map((path) => (

@@ -8,7 +8,7 @@ export function Impact({ files, paths }: { files: SourceFile[]; paths: string[] 
   const checking = hit.length - code.length;
   return (
     <details className="impact">
-      <summary>What if I change this? {code.length} file(s) could be affected</summary>
+      <summary>What if I change this? {code.length === 1 ? "1 source file" : `${code.length} source files`} could be affected</summary>
       {code.length > 0 && (
         <ul>
           {code.map((h) => (

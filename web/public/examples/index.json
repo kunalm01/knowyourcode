@@ -11,13 +11,13 @@
     "repo": "shushot",
     "sha": "aec22c95b694782e8911c2ca2732eac1b24209da",
     "file": "shushot.json",
-    "blurb": "Cover phone numbers, ID numbers, keys and faces in a screenshot before you share it. Nothing leaves your browser. Mostly JavaScript, 66\u2026"
+    "blurb": "Cover phone numbers, ID numbers, keys and faces in a screenshot before you share it. Nothing leaves your browser. Mostly JavaScript, 66 code files."
   },
   {
     "owner": "kunalm01",
     "repo": "sync-async-api",
     "sha": "c2c1bb6460d10b552a9ba189e81f49a71b64b7e4",
     "file": "sync-async-api.json",
-    "blurb": "A FastAPI service that exposes the same deterministic work in two interaction styles, plus a load generator that compares them. Mostly\u2026"
+    "blurb": "A FastAPI service that exposes the same deterministic work in two interaction styles, plus a load generator that compares them. Mostly Python, 9 code files, 5 HTTP routes."
   }
 ]

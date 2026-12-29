@@ -272,3 +272,7 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
   .tabs { width: 100%; justify-content: space-between; gap: 0; }
   .tabs a { padding: .45rem .5rem; font-size: .84rem; }
 }
+
+.hero-inner > .failure, .hero-inner > .loading { max-width: 640px; }
+.stage { min-height: 31rem; }
+.examples .item > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }

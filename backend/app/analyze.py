@@ -143,13 +143,13 @@ def _findings(parsed, edges, reverse, tests, tested, code, files, secret_files, 
     in_code = sum(len(find_secrets(files[p])) for p in code if not SIDE_PATH.search(p))
     if in_code or secret_files:
         total = in_code + secret_files
-        out.append(_finding("secret", "all", "high", f"{total} possible secret(s) committed",
+        out.append(_finding("secret", "all", "high", plural(total, "possible secret committed", "possible secrets committed"),
                             "Found possible keys, passwords or secret files. Locations are deliberately not shown, because anyone can open this page.",
                             "Search the repository and its history for keys and passwords, revoke any real ones, and load them from environment variables", count=total))
     if check_advisories:
         n = deps.vulnerable_count(deps.declared(files)[1])
         if n:
-            out.append(_finding("vulnerable_dependency", "all", "high", f"{n} dependencies have known security advisories",
+            out.append(_finding("vulnerable_dependency", "all", "high", plural(n, "dependency has a known security advisory", "dependencies have known security advisories"),
                                 "Checked exact pinned versions against the OSV database.",
                                 "Run your package manager's audit (npm audit or pip-audit) and upgrade the affected packages", count=n))
     real = [p for p in code if not SIDE_PATH.search(p)]
@@ -188,6 +188,10 @@ def _doc_line(facts: dict) -> str:
     return re.split(r"(?<=[.!?])\s", doc)[0][:220] if doc else ""
 
 
+def plural(n: int, one: str, many: str) -> str:
+    return f"{n} {one if n == 1 else many}"
+
+
 def _cards(parsed, reverse, edges, scores, tested, route_files, model_files, routes, churn, findings) -> list[dict]:
     candidates = [p for p in parsed if scores[p] > 0 and not (p.endswith("__init__.py") and parsed[p]["lines"] < 30)]
     real = [p for p in candidates if not SIDE_PATH.search(p)]
@@ -218,8 +222,9 @@ def _cards(parsed, reverse, edges, scores, tested, route_files, model_files, rou
         public = [s["name"] for s in symbols if not s["name"].startswith("_")]
         unit_routes = [r for r in routes if r["file"] in unit]
         reasons = []
-        if used_by:
-            reasons.append(f"{len(used_by)} other file(s) import it")
+        direct = [r for r in used_by if not TEST_PATH.search(r)]
+        if direct:
+            reasons.append(f"{len(direct)} source file{'s' * (len(direct) != 1)} import{'s' * (len(direct) == 1)} it")
         if unit_routes:
             reasons.append(f"handles {len(unit_routes)} HTTP route(s)")
         if any(p in model_files for p in unit):

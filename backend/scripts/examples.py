@@ -26,6 +26,6 @@ for slug in sys.argv[1:]:
     result["ai"]["notice"] = "Example built without AI: these notes come from the parser."
     for folder in (OUT, SEED):
         (folder / f"{name}.json").write_text(json.dumps(result, separators=(",", ":")))
-    index.append({"owner": info["owner"], "repo": info["name"], "sha": sha, "file": f"{name}.json", "blurb": shorten(result["summary"]["text"], 140)})
+    index.append({"owner": info["owner"], "repo": info["name"], "sha": sha, "file": f"{name}.json", "blurb": shorten(result["summary"]["text"], 260)})
     print(slug, len(result["cards"]), "cards")
 (OUT / "index.json").write_text(json.dumps(index, indent=2) + "\n")

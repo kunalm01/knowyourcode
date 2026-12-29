@@ -47,7 +47,7 @@ export function Start() {
           <form onSubmit={submit} className="urlbox" noValidate>
             <label htmlFor="url" className="sr">GitHub repository URL</label>
             <span aria-hidden="true" className="prompt-sign">⌖</span>
-            <input id="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/owner/repo" autoComplete="off" spellCheck={false} inputMode="url" />
+            <input id="url" value={url} onChange={(e) => { setUrl(e.target.value); setError(""); }} placeholder="https://github.com/owner/repo" autoComplete="off" spellCheck={false} inputMode="url" />
             <CostButton primary busy={busy}>{busy ? "Starting…" : "Map my code"}</CostButton>
           </form>
           {busy && <Loading label="Waking the server. The free one can take about a minute." />}

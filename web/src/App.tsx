@@ -40,7 +40,7 @@ export function App() {
 
   useEffect(() => {
     scrollTo(0, 0);
-  }, [route.join("/")]);
+  }, [page, a, b, c, rest[0], rest[0] === "card" ? rest[1] : ""]);
 
   // The server's cooldown wins if it is longer than ours; if it is asleep, ours stands.
   useEffect(() => {
